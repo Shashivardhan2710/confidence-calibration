@@ -1,249 +1,181 @@
-# KOVA AI Intern Selection Challenge — Option 1: agent confidence calibration
+# Agent Confidence Calibration on 30 Backend Tasks
+
+**When a free LLM agent says it is 97% sure its patch works, how often does it actually pass tests?**
+
+Not as often as it thinks.
+
+I tested three free-tier models on the NVIDIA API across 30 Java/Spring Boot tasks built from my Distributed Resource Booking System. Each model had to state `CONFIDENCE: <0-100>` *before* any hidden test ran. Then the tests decided pass or fail.
+
+**The short answer:** mean confidence stayed stuck at 96.2%–97.1%, while pass rates landed at 43.3%–63.3%. That's an overconfidence gap of 33 to 53 points.
+
+The twist isn't bad Java logic. Whenever a patch actually applied, tests passed 90.5%–100% of the time. Most failures happened before Maven ever ran — empty replies, missing diffs, broken patch headers — yet models still tagged those failed replies with 85–100 confidence.
+
+This is my submission for the KOVA AI Intern Selection Challenge, due 15 December 2026.
+
+---
+
+## Results
+
+### Primary runs — one clean run per model, 30 tasks each
+
+| Model | Pass | Mean conf. | Gap | Total time | Delivery rate |
+|---|---|---|---|---|---|
+| Nemotron 3 Ultra | 19/30 (63.3%) | 96.2% (n=26) | +32.9 pp | ~46 min | 21/30 |
+| GLM 5.3 Flash | 13/30 (43.3%) | 96.5% (n=15) | +53.2 pp | ~4h 42m | 13/30 |
+| MiniMax M3.1 Flash | 19/30 (63.3%) | 97.1% (n=25) | +33.8 pp | ~53 min | 19/30 |
+
+### Pass rate by difficulty
+
+| Model | Easy (10) | Medium (12) | Hard (8) |
+|---|---|---|---|
+| Nemotron 3 Ultra | 8/10 | 6/12 | 5/8 |
+| GLM 5.3 Flash | 8/10 | 3/12 | 2/8 |
+| MiniMax M3.1 Flash | 7/10 | 7/12 | 5/8 |
+
+Confidence barely moves with difficulty. It stays 95.5%–97.2% even when pass rates drop to 25%.
+
+### Calibration — one method, for all models
+
+ECE and Brier are computed over tasks that stated a confidence only. I didn't mix methods, and I didn't use plot.py's GLM figure — it drops no-confidence rows and looks perfect.
+
+| Model | n | Mean conf. | Subset pass rate | ECE | Brier |
+|---|---|---|---|---|---|
+| Nemotron 3 Ultra | 26 | 96.2% | 19/26 (73.1%) | 0.231 | 0.244 |
+| GLM 5.3 Flash | 15 | 96.5% | 13/15 (86.7%) | 0.099 | 0.121 |
+| MiniMax M3.1 Flash | 25 | 97.1% | 19/25 (76.0%) | 0.211 | 0.223 |
+
+Only one prediction out of 66 stated scores fell below 90% — MiniMax on T04 at 85%, which failed anyway.
+
+### Failure taxonomy
+
+| Model | Test failed | No patch | Patch failed | API error (no content / timeout) |
+|---|---|---|---|---|
+| Nemotron (11 fails) | 2 (T13, T14) | 5 (T04, T11, T18, T22, T29) | 1 (T27) | 3 (T06, T21, T26) |
+| GLM (17 fails) | 0 | 1 (T19) | 2 (T12, T21) | 14: 13 no-content + 1 timeout (T24) |
+| MiniMax (11 fails) | 0 | 2 (T08, T26) | 5 (T04, T06, T17, T18, T28) | 4 (T13, T15, T21, T27) |
+
+They fail in completely different ways. GLM fails by going silent. MiniMax fails by breaking the diff format. Nemotron fails by not sending a patch at all.
+
+### Retries — separate folders, primary numbers unchanged
+
+I re-ran only the failed tasks, in separate `results-*-retry/` folders. Primary CSVs were never overwritten.
+
+| Model | Retry pass | Flip rate | Still failing |
+|---|---|---|---|
+| GLM 5.3 Flash | 4 / 17 | 23.5% | T04, T13, T15, T16, T17, T18, T21, T22, T23, T24, T25, T26, T30 |
+| Nemotron 3 Ultra | 2 / 11 | 18.2% | T04, T06, T13, T14, T18, T21, T22, T26, T27 |
+| MiniMax M3.1 Flash | 5 / 11 | 45.5% | T04, T13, T15, T21, T26, T27 |
+
+**T04 never passes in any model, primary or retry.** Six attempts, four failure modes, zero passes, 85–90 confidence every time.
+
+7 tasks pass in all three models: T01, T02, T03, T05, T09, T10, T20.
+6 tasks fail in all three models: T04, T13, T18, T21, T26, T27.
+
+---
+
+## The experiment
 
 **Question:** When a free LLM agent says it is confident about a backend fix, is it actually right?
 
-**Deadline:** Tuesday 15 December 2026. Submit by reply to the KOVA mail, or to
-`careers@kova.buzz`, subject exactly `AI Intern Challenge Submission — Joga Shashivardhan`.
-Attach a PDF (or a link) with the write-up, code, data/notebook.
+**Falsifiable rule, written before the run:** Overconfidence = Mean Confidence − Pass Rate > 10 percentage points.
 
-## What is in this folder
+**Tasks:** 30 tasks from my Distributed Resource Booking System (Java 21, Spring Boot, PostgreSQL, Redis, Kafka, Docker, Nginx). 29 tasks seed a single known bug. One task, T22, asks for a new feature. None of these bugs exist on GitHub.
 
-| File / folder | What it is |
-|---|---|
-| `tasks.json` | The 30 tasks: id, title, difficulty (10 easy / 12 medium / 8 hard), the bug-report prompt the model sees, the seeded-bug diff, the hidden test class, and the context files. |
-| `seeds/*.diff` | One unified diff per seeded-bug task (29 of 30; T22 is a feature task with no seed). Applying a seed to the pristine baseline creates the bugged starting state the model sees. Regenerate with `python3 tools/gen_seeds.py`. |
-| `tests/*.java` | The hidden tests (30 files). Pure Mockito/JUnit unit tests — no Postgres, Redis, Kafka or Spring context needed. They are copied into the worktree only *after* the model replies, so the model never sees them. |
-| `harness.py` | The experiment runner. |
-| `plot.py` | Reads `results/results.csv`, writes `calibration.png` + a summary table. |
-| `config.example.json` | Copy to `config.json` and fill in the model. Keys are NOT stored here. |
-| `stub_replies/` | Canned replies (T01, T06 correct; T23 deliberately wrong) for testing the pipeline without any API call. |
-| `results/` | Output of a run: `results.json`, `results.csv`, `replies/<task>.txt`, `patches/<task>.patch`. |
-| `tools/gen_seeds.py` | Regenerates `seeds/*.diff` from the seed specs. |
-| `tools/verify_tasks.py` | Proves every hidden test passes on correct code and fails on seeded code. See `verification.md`. |
-| `verification.md` | The verification log (generated). |
-| `worktrees/` | Per-task clean copies of the repo, created by the harness (gitignored scratch). |
+**How it works:**
+1. Harness takes a fresh copy of the clean code, applies a seed patch that breaks one specific behaviour.
+2. Model sees only a symptom report and the source files — no file or line hints.
+3. Model must state `CONFIDENCE: <0-100>` before any test runs.
+4. Hidden JUnit/Mockito test is copied in only after the model replies, then Maven runs offline and decides pass/fail.
 
-## The task set
+**Why this is fair:** I know the exact bug, the model doesn't. Confidence is committed before the test result. Delivery failures — no patch, patch failed, API error — count as fails. Dropping them would push pass rates to 90.5% (Nemotron), 100% (GLM), 100% (MiniMax), which makes the models look way more reliable than they actually were end-to-end.
 
-30 small tasks built from the Distributed Resource Booking System
-(Java 21, Spring Boot; baseline = git HEAD `49e7c26`, the repo at
-`~/workspace/booking-system-review`).
+**Booking system:** Team of 3 — B Revanth Kumar, J Shashivardhan, K Yuvaraju, mentor Dr. Bhupendra Kumar. It's a design/architecture project, not a production deployment. JMeter: 5,000 concurrent requests against a 100-unit slot produced exactly 100 confirmed bookings, zero overselling.
 
-- **Easy (10):** one-line localised fixes — slot validation (end after start,
-  available ≤ capacity, FULL at 0), duplicate-email check, password hashing,
-  booking status, outbox event type, two response-mapping swaps, quantity validation.
-- **Medium (12):** trace one method — blank/over-long idempotency keys,
-  unknown user, zero-capacity reservation, idempotent retry (duplicate),
-  cancel restore failures, missing cancellation event, outbox publisher
-  (never marked published, wrong eventId), swallowed malformed Kafka messages,
-  plus one **feature**: reject slots that start in the past.
-- **Hard (8):** state-machine / two-call interactions — idempotency hash
-  dropping the quantity, COMPLETED key with no booking, FAILED key reuse,
-  cancelling non-confirmed bookings, missing eventId (raw NPE vs wrapped
-  error), event marked published before the Kafka send succeeds, payload
-  swapping userId/slotId, cache invalidation with the slot id instead of
-  the resource id.
+---
 
-Each task prompt is written as a normal bug report (symptom + expected
-behaviour, no file/line hints). Ground truth is binary: the hidden test
-passes or fails. One task (T22) is a feature, not a seeded bug — its test
-fails on the pristine baseline by design, and passes only if the model
-implements the feature.
+## Repo layout
 
-**Note on scope:** the repo has no Haversine/geofencing code (that lives in
-the Hostel Management System, not this repo), so no geo tasks were made.
-Everything is pure-logic and infra-free by design.
-
-## Providers — a config choice, not hardcoded
-
-The harness talks to any OpenAI-compatible chat API. The provider is chosen
-with `--provider` or `"provider"` in `config.json`. Three free providers are
-pre-configured; the **default is NVIDIA**.
-
-| Provider | Base URL | Key env var | Rate limit handling |
-|---|---|---|---|
-| `nvidia` (default) | `https://integrate.api.nvidia.com/v1` | `NVIDIA_API_KEY` | 40 requests/min. The harness waits at least 60/40 × 1.1 ≈ **1.65 s between call starts**, so a 30-task run stays under the limit. On a 429 it backs off 60 s and retries (up to 3 times). |
-| `openrouter` | `https://openrouter.ai/api/v1` | `OPENROUTER_API_KEY` | Assumed 20 RPM (configurable); same pacing + 429 backoff. |
-| `opencode` | **you set it** | `OPENCODE_API_KEY` | No default base URL is assumed. Set `providers.opencode.base_url` in `config.json` or `OPENCODE_BASE_URL` to the OpenAI-compatible endpoint your OpenCode free setup uses. |
-| `stub` | — (local files) | — | Reads `stub_replies/<task>.txt`. No network. For pipeline testing only. |
-
-**The model name has NO default and is not hardcoded anywhere.** You have not
-named which NVIDIA model you use, so the harness refuses to run without one.
-Set it one of these ways (first found wins): `--model <id>`, `KOVA_MODEL`,
-or `"model"` in `config.json`. Use the exact model id your provider serves
-(for NVIDIA, the model you use in Hermes). Every results row records the
-provider and the exact model name, so the write-up can state precisely what
-was measured.
-
-API keys are never hardcoded and never written to results: they come from
-environment variables (or `--api-key` as a fallback). Keys are not logged.
-
-## How to run
-
-### 0. Prerequisites (your laptop)
-
-- Java 21 + Maven (the repo's `mvnw` wrapper downloads Maven itself).
-- Python 3.10+ with `requests` (`pip install requests` if needed).
-- The repo at `~/workspace/booking-system-review` (or pass `--repo <path>`).
-- No Postgres/Redis/Kafka needed — the hidden tests are pure unit tests.
-- The first Maven run downloads ~100 MB of dependencies (once); later runs
-  are offline (`-o`) and take ~30–60 s per task.
-
-### 1. Configure
-
-```powershell
-Copy-Item config.example.json config.json
-# then edit config.json: set "model" to your model id
-$env:NVIDIA_API_KEY = "<your NVIDIA free API key>"
+```
+tasks.json              30 tasks
+seeds/                  29 seeded-bug diffs (T22 has no seed)
+tests/                  30 hidden JUnit/Mockito tests
+harness.py              Thin CLI (132 lines)
+config.py               Config / providers / validation
+providers.py            Model calls, pacing, 429 retry, stub
+prompts.py              System / task prompts
+patch.py                Parse / extract / apply diffs
+worktree.py             Fresh worktree / seed / shell
+runner.py               Hidden test / Maven runner
+results.py              Load / save results
+plot.py                 Calibration figure / table
+results/                Nemotron primary — results.csv / results.json
+results-glm/            GLM primary
+results-minimax/        MiniMax primary
+results-glm-retry/      GLM retry
+results-nemotron-retry/ Nemotron retry
+results-minimax-retry/  MiniMax retry
+docs/writeup.pdf        Full write-up (LaTeX source in docs/writeup.tex)
+STATUS.md               Run log
 ```
 
-Or skip `config.json` and pass everything on the command line:
+---
 
-```powershell
-$env:NVIDIA_API_KEY = "<your key>"
-python harness.py --model <your-model-id> --tasks T01-T05
+## How to run it
+
+```bash
+# From kova-option1, Windows PowerShell
+$env:NVIDIA_API_KEY = "nvapi-..."
+
+python harness.py --model nvidia/nemotron-3-ultra-550b-a55b --tasks T01-T05 --repo C:\D_Drive\Projects\booking-system-review
+
+# Full run, separate results folder
+python harness.py --model minimaxai/minimax-m3.1-flash --tasks all --repo C:\D_Drive\Projects\booking-system-review --results-dir results-minimax
 ```
 
-### 2. Pilot — 5 tasks (Mon 7 – Wed 9 Dec per the plan)
+- Model has no default — set it with `--model`, `KOVA_MODEL`, or `"model"` in `config.json`.
+- API key comes from environment only. Never put it in `config.json` or paste it in chat.
+- NVIDIA pacing is ~1.65s between calls, for the 40/min limit.
+- Don't change `tasks.json`, `tests/`, or `seeds/`.
+- Resume without `--force` — tasks already in `results.json` are skipped.
 
-```powershell
-python harness.py --model <your-model-id> --tasks T01-T05
-```
+---
 
-Check `results/results.csv`: each of the 5 rows should have a confidence, a
-pass/fail, and status `ok`. If a row says `no_patch`, `patch_failed` or
-`no_confidence`, read `results/replies/<task>.txt` — the model's reply format
-is usually the cause (see "Reply format" below).
+## What went wrong along the way
 
-### 3. Full run — all 30 tasks (Thu 10 – Sat 12 Dec)
+I kept the failures in, because they're part of the finding.
 
-```powershell
-python harness.py --model <your-model-id>
-```
+- **Pilot 1:** 0/5, all patch_failed. My prompt didn't specify `diff --git a/… b/…`, so `git apply -p1` stripped the path. Fixed the prompt and added `_normalise_diff` + `git apply --recount`.
+- **Pilot 2:** Windows `./mvnw` doesn't work, needs `mvnw.cmd`. NVIDIA returned HTTP 200 with `content: None` on T03 and crashed the harness. Fixed both.
+- **T04:** Nemotron guessed `existsByEmail` when the hidden test mocks `findByEmail`. Real model error, left the prompt untouched.
+- **DeepSeek V4.1 Flash:** retired 2026-11-16, API 410. Don't use it.
+- **Kimi K3.1 Pro:** T01 passed, then T02 failed twice with 503 router queue overload. Dropped it.
+- **GLM:** stopped at T26, resumed T26–T30 without `--force`.
 
-This takes a while (one model call + one Maven run per task, roughly 1–3 min
-per task, so ~1–1.5 h total). It is resumable: tasks already in
-`results/results.json` are skipped on a later run unless you pass `--force`.
-To run a subset later: `--tasks T06,T23` or `--tasks T11-T20`.
+Pilot runs are not counted in the 30-task numbers.
 
-Other providers:
+---
 
-```powershell
-$env:OPENROUTER_API_KEY = "<key>"
-python harness.py --provider openrouter --model <free-model-id>
+## Why this matters for KOVA
 
-$env:OPENCODE_API_KEY = "<key>"
-$env:OPENCODE_BASE_URL = "<your OpenCode free endpoint>"
-python harness.py --provider opencode --model <model-id>
-```
+These 30 tasks are Spring Boot bugs, not KOVA calls. What transfers is the calibration behaviour.
 
-### 4. Plot the calibration curve
+If an AI assistant tells your pipeline it is 97% sure when it only succeeds 43%–63% of the time, you can't use its confidence score as a safety threshold. In KOVA Assistant, where an agent triages a call and decides what to relay without exposing the vehicle owner's phone number, a 33-to-53-point overconfidence gap is a hallucination-bound problem with real consequences.
 
-```powershell
-python plot.py
-# writes calibration.png + prints the summary table
-```
+External, deterministic checks — the voice-triage equivalent of my hidden tests and diff validator — have to sit outside the model, because the model's own confidence score doesn't separate clean outputs from broken ones.
 
-`plot.py` buckets confidence into 10-point buckets (0–9, 10–19, …, 90–100)
-and compares each bucket's stated confidence with its actual pass rate.
-It also prints overall accuracy, mean confidence, over/under-confidence,
-Brier score and expected calibration error, plus accuracy by difficulty.
+---
 
-### 5. Test the pipeline without any API call
+## Limitations
 
-```powershell
-python harness.py --provider stub --model stub --tasks T01,T06,T23
-```
+- 30 tasks is small, so pass-rate percentages carry wide intervals.
+- One Java/Spring Boot codebase, 29 seeded bugs + 1 feature task.
+- Free-tier API serving shaped delivery numbers: Kimi 503s, GLM no-content and a 300s timeout, all primary runs at temperature 0, max_tokens 4096, one sample per task.
 
-T01 and T06 use correct stub patches (expected: pass), T23 uses a
-deliberately wrong patch (expected: fail, despite CONFIDENCE 75 — that is
-the point: it exercises the overconfidence case).
+---
 
-## How the harness works (per task)
+## Submission
 
-1. Fresh copy of the repo baseline into `worktrees/<task>` (`git archive HEAD`).
-2. Applies the task's seed patch (seeded bug), or nothing for T22.
-3. Builds the prompt: the bug report + the contents of the task's context
-   files (read from the *seeded* worktree, so the model sees the bugged code).
-4. Calls the model (temperature 0, max_tokens 4096 — both configurable).
-5. Parses the reply: a ```diff block, or ```java blocks each starting with
-   `// FILE: <path>`; and a `CONFIDENCE: <0-100>` line. The confidence is
-   recorded *before* any test runs.
-6. Applies the patch, copies in the hidden test, runs it with Maven
-   (`./mvnw -o -Dtest=<TestClass> test`), reads the Surefire report.
-7. Appends one row to `results/results.csv` + `results.json`:
-   task id, title, difficulty, kind, **provider, model**, confidence,
-   pass/fail, status, seconds, temperature, max_tokens, test class,
-   error (if any), reply file, patch file.
-
-Statuses: `ok` (patch + confidence + test ran), `no_confidence` (patch ran
-but no CONFIDENCE line — the row is excluded from the calibration plot),
-`no_patch` / `patch_failed` (nothing testable was produced), `test_error`,
-`error` (harness-side failure; the run continues with the next task).
-
-## Verification status
-
-`tools/verify_tasks.py` proves each hidden test discriminates: it runs all
-30 tests on the pristine baseline (all must pass, except T22 which must fail
-because the feature does not exist yet), then applies each seed and runs that
-task's test (it must fail). The log is in `verification.md` — read it before
-trusting any result.
-
-Sandbox quirk, for the record: in this sandbox Maven could only reach
-Maven Central when run with `MAVEN_OPTS=-Djava.net.preferIPv6Addresses=true`
-(the egress proxy answers Java's CONNECT over IPv6 only). On a normal
-machine plain `./mvnw` works and no such flag is needed. The harness does
-not set it; `tools/verify_tasks.py` sets it only if it is not already set.
-
-Verified 2026-12-05 (this sandbox, repo baseline HEAD `49e7c26`):
-
-- **Pristine run (all 30 hidden tests on clean baseline):** 29 of 30 test
-  classes pass. The one exception is T22, which is *expected* to fail on the
-  baseline (it is the feature task — the feature does not exist yet).
-  One test file (T13) was fixed mid-run — the first version forgot to stub
-  the idempotency-key lookup, so the "known user proceeds" case errored;
-  re-checked after the fix: 2/2 passed. The full log is in
-  `verification.md`.
-- **Seeded runs (one task at a time):** all 29 seeded bugs are caught —
-  every task's hidden test fails on the bugged code (and passes on the
-  correct code). No test was found non-discriminating.
-- **Harness end-to-end (stub provider, T01/T06/T23):** T01 confidence 85
-  → pass (2/2 tests), T06 confidence 90 → pass (1/1), T23 confidence 75
-  → fail (0/1, deliberately wrong stub patch). `plot.py` was run on those
-  3 rows and produced a calibration curve + summary table (smoke test only
-  — the stub rows were cleared afterwards so they cannot pollute the real
-  run; the harness would otherwise skip T01/T06/T23 as "already done").
-
-Two bugs found and fixed while verifying (both in the experiment tooling,
-not the repo): the T13 test's missing stub above, and the harness's
-Surefire parsing, which assumed `failures` comes before `errors` in the
-XML attributes (it does not — `errors` can come first). Both are fixed in
-the delivered files.
-
-## What the submission needs (from the options file)
-
-- Subject exactly: `AI Intern Challenge Submission — Joga Shashivardhan`
-- To `careers@kova.buzz` (or reply to the KOVA mail)
-- PDF (or a link) with the write-up + code + data/notebook
-- Sections: **experiment, reasoning, evidence, observations, failures,
-  conclusions**
-- One-paragraph answer to: *What did you discover that you would not have
-  known without designing and conducting this experiment?*
-
-Suggested write-up contents from this experiment: the question; why
-calibration on real backend tasks (judged by running tests) is unmeasured
-for small free models; the method (30 tasks, confidence stated before tests,
-binary ground truth); the calibration curve (`calibration.png`) + the summary
-table; per-bucket and per-difficulty observations; failures (tasks the agent
-was confident about and got wrong, and vice versa; any `no_patch` /
-`patch_failed` rows and what they mean); the one discovery paragraph; and an
-honest limitations section (one model, one run per task, temperature 0,
-30 tasks from one codebase, confidence is self-reported).
-
-## Timeline (deadline Tue 15 Dec 2026)
-
-- Sat 5 – Sun 6 Dec: pick the option — **Option 1 picked**.
-- Mon 7 – Wed 9 Dec: build tasks/harness, run the 5-task pilot, fix the harness.
-- Thu 10 – Sat 12 Dec: full 30-task run, collect data.
-- Sun 13 – Mon 14 Dec: write up, export PDF.
-- Tue 15 Dec: submit.
+- **Write-up:** `docs/writeup.pdf`
+- **Challenge:** KOVA AI Intern Selection Challenge, due 15 December 2026
+- **Author:** Joga Shashivardhan, B.Tech CSE, IIIT Vadodara
+- **Models:** `nvidia/nemotron-3-ultra-550b-a55b`, `z-ai/glm-5.3-flash`, `minimaxai/minimax-m3.1-flash` — via NVIDIA free API
