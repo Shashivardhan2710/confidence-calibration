@@ -127,7 +127,13 @@ MiniMax (11) & 0 & 2 (\texttt{T08, T26}) & 5 (\texttt{T04, T06, T17, T18, T28}) 
 \end{figure}
 
 \section{Calibration Metrics: One Method Only}
-There's a trap when computing ECE and Brier scores on runs that include non-deliveries: if you average over different subsets for different models, the numbers aren't comparable. I picked one rule---\textbf{Method~A}---and applied it identically to all three models. Under Method~A, ECE (10-point bins using each bin's actual mean confidence) and Brier score are computed over all tasks that emitted a \texttt{CONFIDENCE} line ($n=26$ for Nemotron, $n=15$ for GLM including \texttt{T12} and \texttt{T21}, and $n=25$ for MiniMax), scoring any unapplied or missing-patch delivery with stated confidence as a fail ($y=0$).\footnote{I didn't mix Method~A with an all-30 imputation (which assigns confidence 0 to silent API errors and lowers Brier/ECE artificially), and I didn't quote \texttt{plot.py}'s summary for GLM or MiniMax because \texttt{plot.py} skips rows where \texttt{pass} is blank---\texttt{no\_patch} and \texttt{patch\_failed}---leaving only passing runs (100\% accuracy, ECE $\approx 0.050$ on $n=13$ GLM and $n=19$ MiniMax). The headline overconfidence gap in Table~\ref{tab:primary} doesn't depend on this choice.}
+\begin{itemize}
+  \item \textbf{The trap:} averaging over different subsets makes ECE and Brier scores incomparable across models.
+  \item \textbf{Rule I used:} \textbf{Method~A}, applied identically to all three models.
+  \item \textbf{ECE:} 10-point bins, using each bin's actual mean stated confidence.
+  \item \textbf{Brier:} computed over tasks that stated a \texttt{CONFIDENCE} line only---$n=26$ Nemotron, $n=15$ GLM, and $n=25$ MiniMax.
+  \item \textbf{Non-deliveries:} unapplied or missing-patch deliveries with stated confidence count as fail ($y=0$).
+\end{itemize}
 
 \begin{table}[htbp]
 \centering
@@ -144,18 +150,25 @@ MiniMax M3.1 Flash & 25 & 97.1\% & 19/25 (76.0\%) & 0.211 & 0.223 \\
 \end{tabular}
 \end{table}
 
-Look at Figure~\ref{fig:calibration}(b) and Table~\ref{tab:ece}. Only one prediction out of all 66 stated scores fell below 90\%---MiniMax on \texttt{T04} at 85\%, which failed to apply anyway. Every other score sat in the 90--100\% bin, yet models only passed 73.1\% (Nemotron), 79.2\% (MiniMax, 19/24), and 86.7\% (GLM) of those high-confidence bets.
+\begin{itemize}
+  \item \textbf{GLM note:} the 13 passing tasks average 96.8\%, plus \texttt{T12} (99) and \texttt{T21} (90) = 96.5\% over $n=15$.
+  \item \textbf{Method note:} I didn't mix Method~A with all-30 imputation, and I didn't use \texttt{plot.py}'s GLM/MiniMax summary---it drops \texttt{no\_patch} and \texttt{patch\_failed} rows, making them look artificially perfect (ECE $\approx 0.050$).
+\end{itemize}
+
+Only one prediction out of 66 stated scores fell below 90\%---MiniMax on \texttt{T04} at 85\%, which failed anyway (Figure~\ref{fig:calibration}(b)).
 
 \section{Failure Analysis and Retries}
-\subsection{Why They Failed: Silence, Broken Diffs, and Missing Patches}
-If you look only at the 19/30 tie between Nemotron and MiniMax, they seem identical. They aren't. They failed in completely different ways (Table~\ref{tab:taxonomy}).
+\subsection{Why They Failed}
+Nemotron and MiniMax both finished at 19/30, yet they failed in completely different ways (Table~\ref{tab:taxonomy}).
+\begin{itemize}
+  \item \textbf{GLM 5.3 Flash:} burned 4\,h\,42\,m failing silently---13 \texttt{no content} replies and a 300\,s timeout on \texttt{T24} (1,217.1\,s on that one task; I resumed from \texttt{T26}). Not a 40 RPM rate limit: the API returned HTTP 200 with \texttt{content: null}.
+  \item \textbf{MiniMax M3.1 Flash:} kept talking and broke the diff format---5 \texttt{patch\_failed} rows, including \texttt{T18} where it pasted \texttt{CONFIDENCE: 98?} inside the diff (\texttt{corrupt patch} at \texttt{model.patch:21}).
+  \item \textbf{Nemotron 3 Ultra:} 5 \texttt{no\_patch} (4 claiming 90--100 confidence, including 100 on \texttt{T29}), 3 \texttt{no content}, 1 \texttt{patch\_failed}, and the only 2 test failures in all 90 primary runs (\texttt{T13} 1/2, \texttt{T14} Maven exit 1).
+  \item \textbf{The surprise:} when a patch actually applied, tests passed 19/21 (90.5\%) for Nemotron, 13/13 for GLM, and 19/19 for MiniMax---the bottleneck is delivery, not Java logic.
+\end{itemize}
 
-GLM burned 4 hours and 42 minutes mostly failing silently: 13 tasks came back as \texttt{model returned no content} and \texttt{T24} hit a 300\,s read timeout (1,217.1\,s total on that single task; I even had to resume GLM from \texttt{T26} after it stopped mid-run). Those empty responses weren't 40 RPM rate limits---NVIDIA returns HTTP 429 for rate limits, and the harness paced calls at 1.7\,s. The server returned HTTP 200 with \texttt{content: null} even after one retry. MiniMax, in contrast, kept talking and broke the diff format instead: 5 \texttt{patch\_failed} rows, including \texttt{T18} where it pasted \texttt{CONFIDENCE: 98?} right inside the diff block so \texttt{git apply --recount} choked on \texttt{corrupt patch at model.patch:21}. Nemotron had 5 \texttt{no\_patch} replies (four of them still claiming 90--100 confidence, including 100 on \texttt{T29}), 3 \texttt{no content} errors, 1 \texttt{patch\_failed}, and the only 2 held-out test failures in all 90 primary runs (\texttt{T13} passing 1/2 tests, \texttt{T14} exiting Maven with code 1).
-
-That last number is the real surprise. When a model actually delivered a valid, applicable patch, hidden tests passed \textbf{19/21 (90.5\%)} for Nemotron, \textbf{13/13 (100.0\%)} for GLM, and \textbf{19/19 (100.0\%)} for MiniMax. The bottleneck isn't that free models can't reason about Spring Boot bugs; it's that they drop the ball at the delivery layer while reporting 95\%+ confidence anyway.
-
-\subsection{Retries Prove Some Tasks Are Genuinely Hard}
-To check whether these failures were just bad API luck, I re-ran only the failed tasks for each model in separate \texttt{results-*-retry/} folders (Table~\ref{tab:retries}). Primary numbers never changed.
+\subsection{Retries}
+I re-ran only the failed tasks per model in separate \texttt{results-*-retry/} folders, leaving primary CSVs untouched (Table~\ref{tab:retries}).
 
 \begin{table}[htbp]
 \centering
@@ -174,14 +187,20 @@ MiniMax M3.1 Flash & 5 / 11 & 45.5\% & \texttt{T04, T13, T15, T21, T26, T27} (6)
 \end{tabular}
 \end{table}
 
-Even at \texttt{temperature = 0}, retries flipped 18.2\% to 45.5\% of failed tasks. Still, the overlap across all three models isn't random noise. Seven tasks passed on every model in the primary run (\texttt{T01, T02, T03, T05, T09, T10, T20}), and six failed across all three (\texttt{T04, T13, T18, T21, T26, T27}). After retries, five tasks (\texttt{T04, T13, T21, T26, T27}) still hadn't passed on any model.
-
-Watching \texttt{T04} fail a sixth time in the MiniMax retry was honestly the clearest moment of the whole experiment. In the primary runs, Nemotron wrote no patch (confidence 90), GLM returned no content, and MiniMax emitted a broken diff header (confidence 85). Then in retries, Nemotron failed to apply again, GLM returned no content again, and MiniMax finally got a patch to apply cleanly---dropping its confidence to 88---only for Maven to exit 1 because it \emph{still} guessed \texttt{userRepository.existsByEmail(email)} instead of checking how \texttt{UserRepository} actually works. Six attempts, four failure modes, zero passes, and 85--90 confidence every time a number appeared.
+\begin{itemize}
+  \item Retries flipped 18.2\% to 45.5\% of failed tasks---even at \texttt{temperature = 0}.
+  \item 7 tasks pass in all 3 models: \texttt{T01, T02, T03, T05, T09, T10, T20}.
+  \item 6 fail in all 3 primary runs: \texttt{T04, T13, T18, T21, T26, T27}.
+  \item After retries, 5 still never passed on any model: \texttt{T04, T13, T21, T26, T27}.
+  \item \textbf{\texttt{T04}:} primary Nemotron \texttt{no\_patch} (90), GLM \texttt{no content}, MiniMax broken diff (85). Retry Nemotron failed again, GLM \texttt{no content} again, and MiniMax applied at 88 confidence---then Maven exit 1 on \texttt{existsByEmail} (6 attempts, 4 failure modes, 0 passes).
+\end{itemize}
 
 \section{Discussion: Why This Matters}
-If an AI coding assistant tells your pipeline it is 97\% sure when it only succeeds 43\%--63\% of the time, you can't use its confidence score as a safety threshold or trust it to gate its own work. A 33-to-53-point overconfidence gap means self-reported confidence carries almost no signal about whether a patch will actually compile, apply cleanly, and pass tests.
-
-Notice how \texttt{T04} failed: the model invented a plausible-sounding method (\texttt{existsByEmail}) without having \texttt{UserRepository.java} in context, and still reported 88\% confidence. In any automated coding pipeline, plausible guesses don't trigger model self-doubt. External, deterministic checks---like held-out Mockito tests and strict diff validation---have to sit outside the model, because the model's own confidence score doesn't separate clean outputs from broken ones.
+\begin{itemize}
+  \item Models were 97\% confident and only 43\%--63\% right---you can't use confidence as a safety threshold or let an agent gate its own work.
+  \item On \texttt{T04}, MiniMax invented \texttt{existsByEmail} without seeing \texttt{UserRepository.java} and stayed 88\% confident---plausible guesses don't trigger self-doubt.
+  \item External checks have to sit outside the model---hidden tests plus a diff validator---because confidence doesn't separate clean outputs from broken ones.
+\end{itemize}
 
 \section{Limitations}
 Thirty tasks is a small sample, so pass-rate percentages carry wide confidence intervals. Every task also comes from one Java/Spring Boot codebase with 29 seeded bugs and one feature task, so results might shift on multi-file refactors or other languages. Free-tier API serving shaped the delivery numbers too: Kimi dropped out after 503 queue overflows, GLM spent 4\,h\,42\,m hitting 13 \texttt{no content} responses and a 300\,s timeout on \texttt{T24}, and all primary runs used a single sample per task at \texttt{temperature = 0} and \texttt{max\_tokens = 4096}. Higher token budgets for reasoning models or multi-sample retries would change the raw delivery rate, though they wouldn't fix the flat 96\%--97\% confidence curve.
