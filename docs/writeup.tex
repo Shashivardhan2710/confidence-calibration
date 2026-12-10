@@ -44,16 +44,30 @@ None of these bugs exist on GitHub. For 29 tasks, my harness extracts a fresh \t
 Seeding gives me the control I needed. I know the exact bug, while the model only sees a symptom report and the source files listed in \texttt{tasks.json}, with zero file or line hints. Thirty held-out JUnit/Mockito unit tests (\texttt{tests/*.java}) decide pass or fail without needing Postgres, Redis, or Kafka running. Before any model ran, I verified the test suite on the clean baseline and on every seeded worktree: 29/30 tests pass on the clean baseline (\texttt{T22} fails until the feature is built), and all 29 seeded bugs fail their matching hidden test.
 
 \subsection{Pre-Test Confidence and Primary Run Rules}
-Confidence only measures calibration if the model commits before seeing a test result. For each task, the harness builds the seeded worktree, calls the NVIDIA endpoint at \texttt{temperature = 0} and \texttt{max\_tokens = 4096} (pacing requests at least 1.65\,s apart to stay under the 40 RPM cap), and forces the reply to end with \texttt{CONFIDENCE: <0-100>}. It saves the raw reply and parses the confidence score \emph{before} copying the hidden test into the worktree. Only then does it normalise and apply the patch, run Maven offline (\texttt{mvnw.cmd} on Windows), and read the Surefire XML report.
-
-Each model got one clean primary run across all 30 tasks. Later, I re-ran failed tasks in separate \texttt{results-*-retry/} folders, and those retries never touch the primary CSVs. Delivery failures---replies missing a patch (\texttt{no\_patch}), diffs that wouldn't apply (\texttt{patch\_failed}), or API crashes (\texttt{error})---stay in the denominator as failures in the primary 30-task score. Dropping them would push pass rates to 19/21 (90.5\%) for Nemotron, 13/13 (100.0\%) for GLM, and 19/19 (100.0\%) for MiniMax, which makes the models look way more reliable than they actually were when left to run end-to-end.
+\begin{itemize}
+\item Confidence only counts if the model commits \textit{before} seeing a test result.
+\item For each task, the harness builds the seeded worktree, calls the NVIDIA endpoint at \texttt{temperature = 0} and \texttt{max\_tokens = 4096}, pacing at least 1.65s apart to stay under 40 RPM.
+\item The reply must end with \texttt{CONFIDENCE: <0-100>}. The harness saves the raw reply and parses confidence \textit{before} copying the hidden test in.
+\item Only then does it normalise and apply the patch, run Maven offline (\texttt{mvnw.cmd} on Windows), and read the Surefire XML.
+\item Each model got one clean primary run across all 30 tasks.
+\item Retries ran only on failed tasks, in separate \texttt{results-*-retry/} folders. Primary CSVs were never touched.
+\item Delivery failures count as fails: \texttt{no\_patch}, \texttt{patch\_failed}, \texttt{error}.
+\item Dropping them would inflate pass rates to 19/21 (90.5\%) Nemotron, 13/13 (100\%) GLM, 19/19 (100\%) MiniMax.
+\end{itemize}
 
 \subsection{Pilot Mistakes and Model Dropouts}
-The harness didn't work on the first try. On December 8 between 14:08 and 14:12 IST, I ran a 5-task pilot (\texttt{T01--T05}) with Nemotron 3 Ultra and got 0/5, every single one \texttt{patch\_failed}. The replies actually had the right Java logic---\texttt{T01} flipped \texttt{isBefore} to \texttt{isAfter}, and \texttt{T02} added the capacity check---but my prompt hadn't asked for \texttt{diff --git a/\dots\ b/\dots} or \texttt{a/}/\texttt{b/} prefixes. The model wrote bare \texttt{--- src/main/java/\dots} paths, so \texttt{git apply -p1} stripped \texttt{src/} and choked with \texttt{error: main/java/.../AvailabilitySlotService.java: No such file or directory}, while bad hunk counts on \texttt{T02} and \texttt{T04} gave \texttt{corrupt patch at model.patch:20} and \texttt{:31}.
-
-I tightened \texttt{SYSTEM\_PROMPT} and added \texttt{\_normalise\_diff} plus \texttt{git apply --recount}, then ran Pilot 2. That immediately hit two Windows and API bugs I hadn't caught: \texttt{run\_hidden\_test} called \texttt{./mvnw}, which Windows can't execute directly without \texttt{mvnw.cmd}, and on \texttt{T03} the NVIDIA API returned HTTP 200 with \texttt{content: None}, crashing \texttt{write\_text()}. On \texttt{T04}, Nemotron failed for a real reason: it guessed \texttt{userRepository.existsByEmail(email)} when the hidden test mocks \texttt{findByEmail}. I fixed \texttt{mvnw.cmd} (via \texttt{os.name == 'nt'}) and added a single retry on \texttt{None} content, then left \texttt{T04}'s prompt untouched. Pilot 3 finished 4/5 (mean confidence 97\% vs.\ 80\% pass, a 17-point gap), with \texttt{T02} recovering after one null retry and \texttt{T04} still failing. None of the pilot runs are counted in the 30-task numbers below. I also split the 544-line \texttt{harness.py} into seven modules plus a 132-line CLI and verified the stub pipeline on \texttt{T01, T06, T23} (85/pass, 90/pass, 75/fail) before running the full benchmark.
-
-On December 9, picking the models took two false starts. \texttt{deepseek-ai/\allowbreak deepseek-v4.1-flash} immediately returned HTTP 410 (\emph{``has reached its end of life on 2026-11-16T08:00:00Z''}). I switched to \texttt{moonshotai/kimi-k3.1-pro}---a 2.8T MoE model whose ~1.56\,TB checkpoint obviously couldn't run locally on my laptop---and got a clean pass on \texttt{T01} (confidence 100, 2/2 tests, 115.6\,s). Then \texttt{T02} failed twice with HTTP 503 (\texttt{router queue max\_wait\_ms limit reached (15000/15000)}), so I dropped Kimi and moved to GLM 5.3 Flash, then MiniMax M3.1 Flash on December 10.
+\begin{itemize}
+\item \textbf{Pilot 1, Dec 8, 14:08-14:12:} 0/5, all \texttt{patch\_failed}. Replies had the right Java logic, but my prompt didn't ask for \texttt{diff --git a/... b/...} or \texttt{a/}/\texttt{b/} prefixes.
+\item \textbf{Fix:} tightened \texttt{SYSTEM\_PROMPT}, added \texttt{\_normalise\_diff} plus \texttt{git apply --recount}.
+\item \textbf{Pilot 2:} \texttt{run\_hidden\_test} called \texttt{./mvnw}, Windows needs \texttt{mvnw.cmd}. T03: NVIDIA returned HTTP 200 with \texttt{content: None}, crashed \texttt{write\_text()}.
+\item \textbf{T04:} real model error. Guessed \texttt{existsByEmail}, hidden test mocks \texttt{findByEmail}. Left the prompt untouched.
+\item \textbf{Fix:} \texttt{mvnw.cmd} via \texttt{os.name == 'nt'}, one retry on None content.
+\item \textbf{Pilot 3:} 4/5. Mean conf 97\% vs 80\% pass, 17-point gap. T02 recovered after one null retry, T04 still failed.
+\item Pilot runs are NOT counted in the 30-task numbers.
+\item Split the 544-line \texttt{harness.py} into seven modules plus a 132-line CLI. Verified stub on T01, T06, T23 (85/pass, 90/pass, 75/fail).
+\item \textbf{Dec 9, model false starts:} \texttt{deepseek-ai/deepseek-v4.1-flash} gave HTTP 410, retired 2026-11-16.
+\item \texttt{moonshotai/kimi-k3.1-pro} passed T01 (100, 2/2, 115.6s), then T02 failed twice with HTTP 503 queue overload. Dropped Kimi, moved to GLM 5.3 Flash, then MiniMax M3.1 Flash on Dec 10.
+\end{itemize}
 
 \section{Results}
 Table~\ref{tab:primary} puts all three primary runs side by side. Every model crossed the 10-point threshold by a wide margin, from +32.9 to +53.2 percentage points. Table~\ref{tab:difficulty} splits pass rate and stated confidence across Easy, Medium, and Hard tasks, and Table~\ref{tab:taxonomy} lists every failed task ID by failure mode.
