@@ -1,0 +1,13 @@
+diff --git a/src/main/java/com/resourcebooking/booking/dto/SlotResponse.java b/src/main/java/com/resourcebooking/booking/dto/SlotResponse.java
+index a632337..897de3f 100644
+--- a/src/main/java/com/resourcebooking/booking/dto/SlotResponse.java
++++ b/src/main/java/com/resourcebooking/booking/dto/SlotResponse.java
+@@ -22,7 +22,7 @@ public record SlotResponse(
+                 slot.getStartTime(),
+                 slot.getEndTime(),
+                 slot.getCapacity(),
+-                slot.getAvailableCapacity(),
++                slot.getCapacity(),
+                 slot.getStatus()
+         );
+     }

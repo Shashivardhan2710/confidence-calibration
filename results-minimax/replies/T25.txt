@@ -1,0 +1,23 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -163,8 +163,16 @@
+ 
+             idempotentRetries.increment();
+ 
+             return BookingResponse.from(originalBooking);
+         }
+ 
++        // Only a key in PROCESSING state may proceed to create a booking.
++        // A FAILED key must never be reused.
++        if (savedKey.getStatus() != IdempotencyStatus.PROCESSING) {
++            throw new IllegalStateException(
++                    "Idempotency key cannot be reused in state: "
++                            + savedKey.getStatus());
++        }
++
+         // Reserve capacity atomically.
+         int updated = slotRepository.reserveCapacity(
+CONFIDENCE: 95
+```

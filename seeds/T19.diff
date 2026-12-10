@@ -1,0 +1,13 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java b/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java
+index 9725ab0..68473bc 100644
+--- a/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java
++++ b/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java
+@@ -50,8 +50,6 @@ public class OutboxPublisherService {
+                         message
+                 ).get();
+ 
+-                event.markPublished();
+-
+                 outboxEventRepository.save(event);
+ 
+             } catch (Exception exception) {

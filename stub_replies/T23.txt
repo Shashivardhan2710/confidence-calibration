@@ -1,0 +1,19 @@
+The hash-mismatch error message is unclear, so I am improving the wording to make the idempotency failure easier to diagnose:
+
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+index 41c93c7..0be0216 100644
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -142,7 +142,7 @@ public class BookingService {
+ 
+         if (!savedKey.getRequestHash().equals(requestHash)) {
+             throw new IllegalStateException(
+-                    "Idempotency key was already used with different booking details");
++                    "Idempotency key was already used with different request details");
+         }
+ 
+         // Return the original booking for an idempotent retry.
+```
+
+CONFIDENCE: 75

@@ -1,0 +1,15 @@
+diff --git a/src/main/java/com/resourcebooking/booking/dto/BookingResponse.java b/src/main/java/com/resourcebooking/booking/dto/BookingResponse.java
+index faecf72..fc2351e 100644
+--- a/src/main/java/com/resourcebooking/booking/dto/BookingResponse.java
++++ b/src/main/java/com/resourcebooking/booking/dto/BookingResponse.java
+@@ -20,8 +20,8 @@ public record BookingResponse(
+                 booking.getId(),
+                 booking.getBookingReference(),
+                 booking.getUserId(),
+-                booking.getSlotId(),
+-                booking.getQuantity(),
++                booking.getQuantity().longValue(),
++                booking.getSlotId().intValue(),
+                 booking.getStatus(),
+                 booking.getCreatedAt()
+         );

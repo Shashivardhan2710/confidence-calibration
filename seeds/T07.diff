@@ -1,0 +1,13 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+index 801082e..01c7316 100644
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -201,7 +201,7 @@ public class BookingService {
+         OutboxEvent outboxEvent = new OutboxEvent(
+                 "BOOKING",
+                 savedBooking.getId(),
+-                "BOOKING_CREATED",
++                "BOOKING_UPDATED",
+                 createBookingPayload(savedBooking));
+ 
+         outboxEventRepository.save(outboxEvent);

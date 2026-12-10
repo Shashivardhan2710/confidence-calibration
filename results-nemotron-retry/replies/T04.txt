@@ -1,0 +1,25 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/UserService.java b/src/main/java/com/resourcebooking/booking/service/UserService.java
+--- a/src/main/java/com/resourcebooking/booking/service/UserService.java
++++ b/src/main/java/com/resourcebooking/booking/service/UserService.java
+@@ -1,5 +1,5 @@
+ package com.resourcebooking.booking.service;
+ 
+-import com.resourcebooking.booking.entity.User;
++import com.resourcebooking.booking.entity.User;
+ import com.resourcebooking.booking.entity.UserStatus;
+ import com.resourcebooking.booking.repository.UserRepository;
+ import org.springframework.security.crypto.password.PasswordEncoder;
+@@ -18,6 +18,11 @@ public class UserService {
+     public User createUser(String name, String email, String password) {
+ 
++        if (userRepository.findByEmail(email).isPresent()) {
++            throw new DuplicateEmailException("Email already registered: " + email);
++        }
++
+         User user = new User();
+         user.setName(name);
+         user.setEmail(email);
+```
+
+CONFIDENCE: 90

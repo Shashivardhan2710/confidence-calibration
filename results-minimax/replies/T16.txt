@@ -1,0 +1,17 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -288,8 +288,8 @@
+         int updated = slotRepository.restoreCapacity(
+                 booking.getSlotId(),
+                 booking.getQuantity());
+ 
+-        if (false) {
++        if (updated == 0) {
+             throw new IllegalStateException(
+                     "Could not restore slot capacity");
+         }
+```
+
+CONFIDENCE: 97

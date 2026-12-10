@@ -1,0 +1,15 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingEventProcessingService.java b/src/main/java/com/resourcebooking/booking/service/BookingEventProcessingService.java
+index f91dd81..ddc9467 100644
+--- a/src/main/java/com/resourcebooking/booking/service/BookingEventProcessingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingEventProcessingService.java
+@@ -49,8 +49,7 @@ public class BookingEventProcessingService {
+             System.out.println("Payload: " + event.get("payload"));
+ 
+         } catch (Exception exception) {
+-            throw new IllegalStateException(
+-                    "Failed to process Kafka event", exception);
++            System.out.println("Skipped bad event: " + message);
+         }
+     }
+ }
+\ No newline at end of file

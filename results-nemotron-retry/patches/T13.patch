@@ -1,0 +1,16 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -92,6 +92,10 @@ public class BookingService {
+                 throw new IllegalArgumentException(
+                         "Idempotency-Key must contain 1 to 200 characters");
+         }
+ 
++        // Validate user exists
++        if (!userRepository.existsById(request.getUserId())) {
++            throw new NoSuchElementException("User not found with ID: " + request.getUserId());
++        }
++
+         String requestHash = calculateRequestHash(request);
+ 
+         idempotencyKeyRepository.insertIfAbsent(

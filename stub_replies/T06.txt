@@ -1,0 +1,19 @@
+New bookings are created with the wrong status. The booking is initialised with `CANCELLED` where it should be `CONFIRMED`:
+
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+index 46d7610..801082e 100644
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -187,7 +187,7 @@ public class BookingService {
+         booking.setUserId(request.getUserId());
+         booking.setSlotId(request.getSlotId());
+         booking.setQuantity(request.getQuantity());
+-        booking.setStatus(BookingStatus.CANCELLED);
++        booking.setStatus(BookingStatus.CONFIRMED);
+ 
+         Booking savedBooking = bookingRepository.save(booking);
+ 
+```
+
+CONFIDENCE: 90

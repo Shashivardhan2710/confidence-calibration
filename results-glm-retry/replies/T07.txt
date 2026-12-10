@@ -1,0 +1,17 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -199,8 +199,8 @@
+         // Save Outbox event in the SAME database transaction.
+         OutboxEvent outboxEvent = new OutboxEvent(
+                 "BOOKING",
+                 savedBooking.getId(),
+-                "BOOKING_UPDATED",
++                "BOOKING_CREATED",
+                 createBookingPayload(savedBooking));
+ 
+         outboxEventRepository.save(outboxEvent);
+```
+
+CONFIDENCE: 98

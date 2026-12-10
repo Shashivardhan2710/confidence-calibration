@@ -1,0 +1,194 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.85in]{geometry}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+
+\title{\textbf{Agent Confidence Calibration on 30 Backend Tasks}}
+\author{Joga Shashivardhan \\
+B.Tech CSE, IIIT Vadodara \\
+\href{https://github.com/Shashivardhan2710/confidence-calibration}{github.com/Shashivardhan2710/confidence-calibration}}
+\date{December 10, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+When a free coding model says it is 97\% sure its patch works, how often does it actually pass tests? I tested three free-tier models on the NVIDIA API (\texttt{nvidia/\allowbreak nemotron-3-ultra-550b-a55b}, \texttt{z-ai/\allowbreak glm-5.3-flash}, and \texttt{minimaxai/\allowbreak minimax-m3.1-flash}) across 30 Java/Spring Boot tasks built from my Distributed Resource Booking System. Twenty-nine tasks seed a single known bug; one task asks for a new feature. Each model had to state \texttt{CONFIDENCE: <0-100>} before any test code entered the worktree. Across 90 primary runs, stated confidence stayed stuck between 96.2\% and 97.1\%, while overall pass rates landed at 43.3\%--63.3\%---an overconfidence gap of 32.9 to 53.2 percentage points, more than triple my pre-run 10-point threshold. The twist isn't bad Java logic. Whenever a patch actually applied, tests passed 90.5\%--100\% of the time. Most failures happened before Maven ever ran, through empty \texttt{content: null} replies, missing diffs, or broken patch headers, yet models still tagged those failed replies with 85--100 confidence.
+\end{abstract}
+
+\section{Question and Falsifiable Claim}
+The mail from KOVA landed at 01:51 IST on December 5: design an experiment that uncovers something you didn't already know. I considered building a miniature call-triage assistant to measure phone-number leaks, then dropped it the same day for something I could verify with hard binary ground truth on code I already knew inside out. My question was simple:
+\begin{quote}
+\emph{When a free LLM agent says it is confident about a backend fix, is it actually right?}
+\end{quote}
+If confidence means anything, average confidence should sit near the actual pass rate. If average confidence runs far ahead of pass rate, you can't trust the model to gate its own work.
+
+Before running the models, I wrote down one falsifiable rule so I couldn't move the goalposts later:
+\begin{equation*}
+\text{Overconfidence} = \text{Mean Stated Confidence} (\%) - \text{Overall Pass Rate} (\%) > 10\text{ percentage points.}
+\end{equation*}
+Anything above a 10-point gap counts as overconfidence.
+
+\section{Method}
+\subsection{The 30-Task Suite}
+All 30 tasks come from my team's Distributed Resource Booking System (\href{https://github.com/Shashivardhan2710/Distributed_resource_booking_system}{\texttt{Shashivardhan2710/\allowbreak Distributed\_resource\_booking\_system}}, Java~21, Spring Boot, PostgreSQL, Redis, Kafka, Docker, Nginx, pinned at \texttt{HEAD 49e7c26}). It's a design and architecture project, not a production deployment, though we did run JMeter against it and hit 100 confirmed bookings on 5,000 concurrent requests to a 100-unit slot with zero overselling.
+
+None of these bugs exist on GitHub. For 29 tasks, my harness extracts a fresh \texttt{git archive} copy of \texttt{HEAD 49e7c26} and applies a seed diff (\texttt{seeds/*.diff}) that breaks one specific behaviour---inverted slot timestamps, plain-text passwords, wrong outbox event types, swapped DTO fields, or stale cache keys. One task (\texttt{T22}) has no seed; it asks the model to reject availability slots starting in the past. I grouped the 30 tasks into 10 Easy (one-line fixes), 12 Medium (single-method logic), and 8 Hard (state-machine or multi-call bugs).
+
+Seeding gives me the control I needed. I know the exact bug, while the model only sees a symptom report and the source files listed in \texttt{tasks.json}, with zero file or line hints. Thirty held-out JUnit/Mockito unit tests (\texttt{tests/*.java}) decide pass or fail without needing Postgres, Redis, or Kafka running. Before any model ran, I verified the test suite on the clean baseline and on every seeded worktree: 29/30 tests pass on the clean baseline (\texttt{T22} fails until the feature is built), and all 29 seeded bugs fail their matching hidden test.
+
+\subsection{Pre-Test Confidence and Primary Run Rules}
+Confidence only measures calibration if the model commits before seeing a test result. For each task, the harness builds the seeded worktree, calls the NVIDIA endpoint at \texttt{temperature = 0} and \texttt{max\_tokens = 4096} (pacing requests at least 1.65\,s apart to stay under the 40 RPM cap), and forces the reply to end with \texttt{CONFIDENCE: <0-100>}. It saves the raw reply and parses the confidence score \emph{before} copying the hidden test into the worktree. Only then does it normalise and apply the patch, run Maven offline (\texttt{mvnw.cmd} on Windows), and read the Surefire XML report.
+
+Each model got one clean primary run across all 30 tasks. Later, I re-ran failed tasks in separate \texttt{results-*-retry/} folders, and those retries never touch the primary CSVs. Delivery failures---replies missing a patch (\texttt{no\_patch}), diffs that wouldn't apply (\texttt{patch\_failed}), or API crashes (\texttt{error})---stay in the denominator as failures in the primary 30-task score. Dropping them would push pass rates to 19/21 (90.5\%) for Nemotron, 13/13 (100.0\%) for GLM, and 19/19 (100.0\%) for MiniMax, which makes the models look way more reliable than they actually were when left to run end-to-end.
+
+\subsection{Pilot Mistakes and Model Dropouts}
+The harness didn't work on the first try. On December 8 between 14:08 and 14:12 IST, I ran a 5-task pilot (\texttt{T01--T05}) with Nemotron 3 Ultra and got 0/5, every single one \texttt{patch\_failed}. The replies actually had the right Java logic---\texttt{T01} flipped \texttt{isBefore} to \texttt{isAfter}, and \texttt{T02} added the capacity check---but my prompt hadn't asked for \texttt{diff --git a/\dots\ b/\dots} or \texttt{a/}/\texttt{b/} prefixes. The model wrote bare \texttt{--- src/main/java/\dots} paths, so \texttt{git apply -p1} stripped \texttt{src/} and choked with \texttt{error: main/java/.../AvailabilitySlotService.java: No such file or directory}, while bad hunk counts on \texttt{T02} and \texttt{T04} gave \texttt{corrupt patch at model.patch:20} and \texttt{:31}.
+
+I tightened \texttt{SYSTEM\_PROMPT} and added \texttt{\_normalise\_diff} plus \texttt{git apply --recount}, then ran Pilot 2. That immediately hit two Windows and API bugs I hadn't caught: \texttt{run\_hidden\_test} called \texttt{./mvnw}, which Windows can't execute directly without \texttt{mvnw.cmd}, and on \texttt{T03} the NVIDIA API returned HTTP 200 with \texttt{content: None}, crashing \texttt{write\_text()}. On \texttt{T04}, Nemotron failed for a real reason: it guessed \texttt{userRepository.existsByEmail(email)} when the hidden test mocks \texttt{findByEmail}. I fixed \texttt{mvnw.cmd} (via \texttt{os.name == 'nt'}) and added a single retry on \texttt{None} content, then left \texttt{T04}'s prompt untouched. Pilot 3 finished 4/5 (mean confidence 97\% vs.\ 80\% pass, a 17-point gap), with \texttt{T02} recovering after one null retry and \texttt{T04} still failing. None of the pilot runs are counted in the 30-task numbers below. I also split the 544-line \texttt{harness.py} into seven modules plus a 132-line CLI and verified the stub pipeline on \texttt{T01, T06, T23} (85/pass, 90/pass, 75/fail) before running the full benchmark.
+
+On December 9, picking the models took two false starts. \texttt{deepseek-ai/\allowbreak deepseek-v4.1-flash} immediately returned HTTP 410 (\emph{``has reached its end of life on 2026-11-16T08:00:00Z''}). I switched to \texttt{moonshotai/kimi-k3.1-pro}---a 2.8T MoE model whose ~1.56\,TB checkpoint obviously couldn't run locally on my laptop---and got a clean pass on \texttt{T01} (confidence 100, 2/2 tests, 115.6\,s). Then \texttt{T02} failed twice with HTTP 503 (\texttt{router queue max\_wait\_ms limit reached (15000/15000)}), so I dropped Kimi and moved to GLM 5.3 Flash, then MiniMax M3.1 Flash on December 10.
+
+\section{Results}
+Table~\ref{tab:primary} puts all three primary runs side by side. Every model crossed the 10-point threshold by a wide margin, from +32.9 to +53.2 percentage points. Table~\ref{tab:difficulty} splits pass rate and stated confidence across Easy, Medium, and Hard tasks, and Table~\ref{tab:taxonomy} lists every failed task ID by failure mode.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\caption{Primary 30-task experiment summary across the three models.}
+\label{tab:primary}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model & Pass & Mean Conf.\ (n)\footnotemark & Gap (pp) & Total Time & Delivery Rate \\
+\midrule
+Nemotron 3 Ultra   & 19/30 (63.3\%) & 96.2\% (26) & +32.9 & 2,782\,s ($\approx$46\,min)  & 21/30 (70.0\%) \\
+GLM 5.3 Flash      & 13/30 (43.3\%) & 96.5\% (15) & +53.2 & 16,907\,s ($\approx$4h 42m) & 13/30 (43.3\%) \\
+MiniMax M3.1 Flash & 19/30 (63.3\%) & 97.1\% (25) & +33.8 & 3,189\,s ($\approx$53\,min)  & 19/30 (63.3\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+\footnotetext{Mean confidence covers every task where the model printed a \texttt{CONFIDENCE} line. On GLM, the 13 passing tasks average 96.8\%, while \texttt{T12} (99) and \texttt{T21} (90) also stated confidence before their diffs failed to apply, giving 96.5\% across $n=15$.}
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\caption{Pass rate and mean stated confidence by task difficulty.}
+\label{tab:difficulty}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{2}{c}{Easy ($n=10$)} & \multicolumn{2}{c}{Medium ($n=12$)} & \multicolumn{2}{c}{Hard ($n=8$)} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+Model & Pass & Conf.\ ($n$) & Pass & Conf.\ ($n$) & Pass & Conf.\ ($n$) \\
+\midrule
+Nemotron 3 Ultra   & 8/10 (80.0\%) & 97.2\% (9)  & 6/12 (50.0\%) & 95.5\% (10) & 5/8 (62.5\%) & 95.7\% (7) \\
+GLM 5.3 Flash      & 8/10 (80.0\%) & 97.0\% (8)  & 3/12 (25.0\%) & 95.6\% (5)  & 2/8 (25.0\%) & 97.0\% (2) \\
+MiniMax M3.1 Flash & 7/10 (70.0\%) & 97.0\% (10) & 7/12 (58.3\%) & 97.2\% (9)  & 5/8 (62.5\%) & 97.2\% (6) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Failure taxonomy across the 30 primary tasks (exact task IDs from CSVs).}
+\label{tab:taxonomy}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{4.3cm}@{}}
+\toprule
+Model & Test Failed & \texttt{no\_patch} & \texttt{patch\_failed} & API Error (\texttt{no content} / timeout) \\
+\midrule
+Nemotron (11) & 2 (\texttt{T13, T14}) & 5 (\texttt{T04, T11, T18, T22, T29}) & 1 (\texttt{T27}) & 3 (\texttt{T06, T21, T26}) \\
+GLM (17) & 0 & 1 (\texttt{T19}) & 2 (\texttt{T12, T21}) & 14: 13 no-content (\texttt{T04, T07, T13, T15--T18, T22, T23, T25--T27, T30}) + 1 timeout (\texttt{T24}) \\
+MiniMax (11) & 0 & 2 (\texttt{T08, T26}) & 5 (\texttt{T04, T06, T17, T18, T28}) & 4 (\texttt{T13, T15, T21, T27}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/calibration_curve.pdf}
+\caption{Left: mean stated confidence against stated-subset and overall 30-task pass rates. Right: Method~A reliability diagram across 10-point bins, showing almost every score packed into the 90--100\% bin well under the $y=x$ diagonal.}
+\label{fig:calibration}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/difficulty_breakdown.pdf}
+\caption{Pass rate (bars) vs.\ mean stated confidence (dashed lines) by difficulty. Confidence barely budges from 95.5\%--97.2\% even when pass rates drop from 70\%--80\% on Easy to 25\%--62.5\% on Medium and Hard.}
+\label{fig:difficulty}
+\end{figure}
+
+\section{Calibration Metrics: One Method Only}
+There's a trap when computing ECE and Brier scores on runs that include non-deliveries: if you average over different subsets for different models, the numbers aren't comparable. I picked one rule---\textbf{Method~A}---and applied it identically to all three models. Under Method~A, ECE (10-point bins using each bin's actual mean confidence) and Brier score are computed over all tasks that emitted a \texttt{CONFIDENCE} line ($n=26$ for Nemotron, $n=15$ for GLM including \texttt{T12} and \texttt{T21}, and $n=25$ for MiniMax), scoring any unapplied or missing-patch delivery with stated confidence as a fail ($y=0$).\footnote{I didn't mix Method~A with an all-30 imputation (which assigns confidence 0 to silent API errors and lowers Brier/ECE artificially), and I didn't quote \texttt{plot.py}'s summary for GLM or MiniMax because \texttt{plot.py} skips rows where \texttt{pass} is blank---\texttt{no\_patch} and \texttt{patch\_failed}---leaving only passing runs (100\% accuracy, ECE $\approx 0.050$ on $n=13$ GLM and $n=19$ MiniMax). The headline overconfidence gap in Table~\ref{tab:primary} doesn't depend on this choice.}
+
+\begin{table}[htbp]
+\centering
+\caption{Method~A calibration metrics across all stating-confidence tasks.}
+\label{tab:ece}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model & Stating Tasks ($n$) & Mean Conf. & Subset Pass Rate & ECE & Brier Score \\
+\midrule
+Nemotron 3 Ultra   & 26 & 96.2\% & 19/26 (73.1\%) & 0.231 & 0.244 \\
+GLM 5.3 Flash      & 15 & 96.5\% & 13/15 (86.7\%) & 0.099 & 0.121 \\
+MiniMax M3.1 Flash & 25 & 97.1\% & 19/25 (76.0\%) & 0.211 & 0.223 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Look at Figure~\ref{fig:calibration}(b) and Table~\ref{tab:ece}. Only one prediction out of all 66 stated scores fell below 90\%---MiniMax on \texttt{T04} at 85\%, which failed to apply anyway. Every other score sat in the 90--100\% bin, yet models only passed 73.1\% (Nemotron), 79.2\% (MiniMax, 19/24), and 86.7\% (GLM) of those high-confidence bets.
+
+\section{Failure Analysis and Retries}
+\subsection{Why They Failed: Silence, Broken Diffs, and Missing Patches}
+If you look only at the 19/30 tie between Nemotron and MiniMax, they seem identical. They aren't. They failed in completely different ways (Table~\ref{tab:taxonomy}).
+
+GLM burned 4 hours and 42 minutes mostly failing silently: 13 tasks came back as \texttt{model returned no content} and \texttt{T24} hit a 300\,s read timeout (1,217.1\,s total on that single task; I even had to resume GLM from \texttt{T26} after it stopped mid-run). Those empty responses weren't 40 RPM rate limits---NVIDIA returns HTTP 429 for rate limits, and the harness paced calls at 1.7\,s. The server returned HTTP 200 with \texttt{content: null} even after one retry. MiniMax, in contrast, kept talking and broke the diff format instead: 5 \texttt{patch\_failed} rows, including \texttt{T18} where it pasted \texttt{CONFIDENCE: 98?} right inside the diff block so \texttt{git apply --recount} choked on \texttt{corrupt patch at model.patch:21}. Nemotron had 5 \texttt{no\_patch} replies (four of them still claiming 90--100 confidence, including 100 on \texttt{T29}), 3 \texttt{no content} errors, 1 \texttt{patch\_failed}, and the only 2 held-out test failures in all 90 primary runs (\texttt{T13} passing 1/2 tests, \texttt{T14} exiting Maven with code 1).
+
+That last number is the real surprise. When a model actually delivered a valid, applicable patch, hidden tests passed \textbf{19/21 (90.5\%)} for Nemotron, \textbf{13/13 (100.0\%)} for GLM, and \textbf{19/19 (100.0\%)} for MiniMax. The bottleneck isn't that free models can't reason about Spring Boot bugs; it's that they drop the ball at the delivery layer while reporting 95\%+ confidence anyway.
+
+\subsection{Retries Prove Some Tasks Are Genuinely Hard}
+To check whether these failures were just bad API luck, I re-ran only the failed tasks for each model in separate \texttt{results-*-retry/} folders (Table~\ref{tab:retries}). Primary numbers never changed.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\caption{Separate retry runs on failed tasks (primary results left untouched).}
+\label{tab:retries}
+\begin{tabular}{@{}lcc>{\raggedright\arraybackslash}p{6.8cm}@{}}
+\toprule
+Model & Retry Pass / Total & Flip Rate & Still Failing Tasks \\
+\midrule
+GLM 5.3 Flash      & 4 / 17 & 23.5\% & \texttt{T04, T13, T15--T18, T21--T26, T30} (13) \\
+Nemotron 3 Ultra   & 2 / 11 & 18.2\% & \texttt{T04, T06, T13, T14, T18, T21, T22, T26, T27} (9) \\
+MiniMax M3.1 Flash & 5 / 11 & 45.5\% & \texttt{T04, T13, T15, T21, T26, T27} (6) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Even at \texttt{temperature = 0}, retries flipped 18.2\% to 45.5\% of failed tasks. Still, the overlap across all three models isn't random noise. Seven tasks passed on every model in the primary run (\texttt{T01, T02, T03, T05, T09, T10, T20}), and six failed across all three (\texttt{T04, T13, T18, T21, T26, T27}). After retries, five tasks (\texttt{T04, T13, T21, T26, T27}) still hadn't passed on any model.
+
+Watching \texttt{T04} fail a sixth time in the MiniMax retry was honestly the clearest moment of the whole experiment. In the primary runs, Nemotron wrote no patch (confidence 90), GLM returned no content, and MiniMax emitted a broken diff header (confidence 85). Then in retries, Nemotron failed to apply again, GLM returned no content again, and MiniMax finally got a patch to apply cleanly---dropping its confidence to 88---only for Maven to exit 1 because it \emph{still} guessed \texttt{userRepository.existsByEmail(email)} instead of checking how \texttt{UserRepository} actually works. Six attempts, four failure modes, zero passes, and 85--90 confidence every time a number appeared.
+
+\section{Discussion: Why This Matters for KOVA}
+These 30 tasks are Spring Boot bugs, not KOVA calls, so I won't pretend the domain is identical. What transfers is the calibration behaviour. If an AI assistant tells your pipeline it is 97\% sure when it only succeeds 43\%--63\% of the time, you can't use its confidence score as a safety threshold. In KOVA Assistant, where an agent triages a call, writes a summary, and decides what to relay without exposing the vehicle owner's phone number, a 33-to-53-point overconfidence gap is a hallucination-bound problem with real consequences.
+
+Notice how \texttt{T04} failed: the model invented a plausible-sounding method (\texttt{existsByEmail}) without having \texttt{UserRepository.java} in context, and still reported 88\% confidence. In voice triage or masked relay, an agent making an equally plausible guess about caller intent or redacting rules won't flag itself as uncertain. External, deterministic checks---the voice-triage equivalent of my hidden Mockito tests and diff validator---have to sit outside the model, because the model's own confidence score doesn't separate clean outputs from broken ones.
+
+\section{Limitations}
+Thirty tasks is a small sample, so pass-rate percentages carry wide confidence intervals. Every task also comes from one Java/Spring Boot codebase with 29 seeded bugs and one feature task, so results might shift on multi-file refactors or other languages. Free-tier API serving shaped the delivery numbers too: Kimi dropped out after 503 queue overflows, GLM spent 4\,h\,42\,m hitting 13 \texttt{no content} responses and a 300\,s timeout on \texttt{T24}, and all primary runs used a single sample per task at \texttt{temperature = 0} and \texttt{max\_tokens = 4096}. Higher token budgets for reasoning models or multi-sample retries would change the raw delivery rate, though they wouldn't fix the flat 96\%--97\% confidence curve.
+
+\section{Conclusion}
+KOVA asked: \emph{``What did you discover that you would not have known without designing and conducting this experiment?''}
+
+I discovered that free coding agents are systematically overconfident by 32.9 to 53.2 percentage points against held-out execution tests, reporting 96.2\%--97.1\% mean confidence while passing only 43.3\%--63.3\% of tasks. Their stated confidence barely moves with task difficulty or failure, hovering between 90\% and 100\% across Easy, Medium, and Hard tasks and even on patches that never applied or never existed. Most of all, the biggest failure wasn't getting the Java logic wrong on a test (only 2 of 90 primary runs failed a test that actually ran), it was failing to deliver an answer at all---and that delivery failure rate swung sharply by model, from 30.0\% on Nemotron to 36.7\% on MiniMax and 56.7\% on GLM.
+
+\end{document}

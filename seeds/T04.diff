@@ -1,0 +1,15 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/UserService.java b/src/main/java/com/resourcebooking/booking/service/UserService.java
+index 480c278..18e8d6a 100644
+--- a/src/main/java/com/resourcebooking/booking/service/UserService.java
++++ b/src/main/java/com/resourcebooking/booking/service/UserService.java
+@@ -23,10 +23,6 @@ public class UserService {
+ 
+     public User createUser(String name, String email, String password) {
+ 
+-        if (userRepository.findByEmail(email).isPresent()) {
+-            throw new DuplicateEmailException("Email is already registered");
+-        }
+-
+         User user = new User();
+         user.setName(name);
+         user.setEmail(email);

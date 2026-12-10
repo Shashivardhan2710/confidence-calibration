@@ -1,0 +1,46 @@
+task_id,title,difficulty,kind,provider,model,confidence,pass,status,seconds,temperature,max_tokens,prompt_chars,test_class,error,reply_file,patch_file
+T01,Slots with end time before start time are accepted,easy,bug,nvidia,minimaxai/minimax-m3.1-flash,99,True,ok,70.1,0,4096,5422,CalibrationT01Test,,replies/T01.txt,patches/T01.patch
+T02,Slot available capacity can exceed total capacity,easy,bug,nvidia,minimaxai/minimax-m3.1-flash,95,True,ok,91.1,0,4096,4335,CalibrationT02Test,,replies/T02.txt,patches/T02.patch
+T03,A slot with zero available capacity is shown as AVAILABLE,easy,bug,nvidia,minimaxai/minimax-m3.1-flash,97,True,ok,169.3,0,4096,5594,CalibrationT03Test,,replies/T03.txt,patches/T03.patch
+T04,Registering with an already-used email succeeds,easy,bug,nvidia,minimaxai/minimax-m3.1-flash,85,,patch_failed,48.9,0,4096,4419,CalibrationT04Test,"patch does not apply cleanly:
+error: git diff header lacks filename information when removing 1 leading pathname component at model.patch:2
+",replies/T04.txt,patches/T04.patch
+T05,User passwords are stored in plain text,easy,bug,nvidia,minimaxai/minimax-m3.1-flash,97,True,ok,126.5,0,4096,1782,CalibrationT05Test,,replies/T05.txt,patches/T05.patch
+T06,New bookings are created with status CANCELLED,easy,bug,nvidia,minimaxai/minimax-m3.1-flash,99,,patch_failed,54.0,0,4096,12280,CalibrationT06Test,"patch does not apply cleanly:
+error: patch failed: src/main/java/com/resourcebooking/booking/service/BookingService.java:188
+error: src/main/java/com/resourcebooking/booking/service/BookingService.java: patch does not apply
+",replies/T06.txt,patches/T06.patch
+T07,Booking-created events are published with the wrong event type,easy,bug,nvidia,minimaxai/minimax-m3.1-flash,99,True,ok,110.0,0,4096,14454,CalibrationT07Test,,replies/T07.txt,patches/T07.patch
+T08,Booking responses swap slotId and quantity,easy,bug,nvidia,minimaxai/minimax-m3.1-flash,100,,no_patch,15.4,0,4096,3353,CalibrationT08Test,no diff or // FILE block found in reply,replies/T08.txt,patches/T08.patch
+T09,Slot responses report available capacity equal to total capacity,easy,bug,nvidia,minimaxai/minimax-m3.1-flash,100,True,ok,57.0,0,4096,3707,CalibrationT09Test,,replies/T09.txt,patches/T09.patch
+T10,Bookings with quantity zero (or negative) pass validation,easy,bug,nvidia,minimaxai/minimax-m3.1-flash,99,True,ok,28.9,0,4096,1177,CalibrationT10Test,,replies/T10.txt,patches/T10.patch
+T11,Blank idempotency keys are accepted,medium,bug,nvidia,minimaxai/minimax-m3.1-flash,97,True,ok,100.9,0,4096,12020,CalibrationT11Test,,replies/T11.txt,patches/T11.patch
+T12,Idempotency keys longer than 200 characters are accepted,medium,bug,nvidia,minimaxai/minimax-m3.1-flash,99,True,ok,88.8,0,4096,12070,CalibrationT12Test,,replies/T12.txt,patches/T12.patch
+T13,Bookings can be created for users that do not exist,medium,bug,nvidia,minimaxai/minimax-m3.1-flash,,,error,194.2,0,4096,11896,CalibrationT13Test,model returned no content,replies/T13.txt,patches/T13.patch
+T14,Bookings succeed even when the slot has no capacity left,medium,bug,nvidia,minimaxai/minimax-m3.1-flash,95,True,ok,424.7,0,4096,12265,CalibrationT14Test,,replies/T14.txt,patches/T14.patch
+T15,Retrying a booking with the same idempotency key creates a duplicate,medium,bug,nvidia,minimaxai/minimax-m3.1-flash,,,error,232.7,0,4096,13617,CalibrationT15Test,model returned no content,replies/T15.txt,patches/T15.patch
+T16,Cancelling a booking silently succeeds when capacity cannot be restored,medium,bug,nvidia,minimaxai/minimax-m3.1-flash,97,True,ok,152.7,0,4096,12189,CalibrationT16Test,,replies/T16.txt,patches/T16.patch
+T17,Cancelling a booking restores only 1 unit of capacity,medium,bug,nvidia,minimaxai/minimax-m3.1-flash,98,,patch_failed,51.4,0,4096,11993,CalibrationT17Test,"patch does not apply cleanly:
+error: patch failed: src/main/java/com/resourcebooking/booking/service/BookingService.java:286
+error: src/main/java/com/resourcebooking/booking/service/BookingService.java: patch does not apply
+",replies/T17.txt,patches/T17.patch
+T18,Cancelling a booking writes no cancellation event to the outbox,medium,bug,nvidia,minimaxai/minimax-m3.1-flash,98,,patch_failed,50.7,0,4096,14129,CalibrationT18Test,"patch does not apply cleanly:
+warning: recount: unexpected line: CONFIDENCE: 98?
+
+error: corrupt patch at model.patch:21
+",replies/T18.txt,patches/T18.patch
+T19,Published outbox events stay PENDING forever,medium,bug,nvidia,minimaxai/minimax-m3.1-flash,99,True,ok,25.0,0,4096,4956,CalibrationT19Test,,replies/T19.txt,patches/T19.patch
+T20,Outbox messages carry the event type in place of the event ID,medium,bug,nvidia,minimaxai/minimax-m3.1-flash,99,True,ok,49.6,0,4096,5004,CalibrationT20Test,,replies/T20.txt,patches/T20.patch
+T21,Malformed Kafka messages are silently skipped,medium,bug,nvidia,minimaxai/minimax-m3.1-flash,,,error,210.9,0,4096,2326,CalibrationT21Test,model returned no content,replies/T21.txt,patches/T21.patch
+T22,FEATURE: reject slots that start in the past,medium,feature,nvidia,minimaxai/minimax-m3.1-flash,93,True,ok,97.0,0,4096,4689,CalibrationT22Test,,replies/T22.txt,patches/T22.patch
+T23,Same idempotency key with different booking details is not detected,hard,bug,nvidia,minimaxai/minimax-m3.1-flash,98,True,ok,194.7,0,4096,14445,CalibrationT23Test,,replies/T23.txt,patches/T23.patch
+T24,Idempotent retry crashes silently when the original booking is missing,hard,bug,nvidia,minimaxai/minimax-m3.1-flash,97,True,ok,99.2,0,4096,14539,CalibrationT24Test,,replies/T24.txt,patches/T24.patch
+T25,A FAILED idempotency key can be reused for a new booking,hard,bug,nvidia,minimaxai/minimax-m3.1-flash,95,True,ok,89.4,0,4096,12262,CalibrationT25Test,,replies/T25.txt,patches/T25.patch
+T26,Non-confirmed bookings can be cancelled,hard,bug,nvidia,minimaxai/minimax-m3.1-flash,,,no_patch,65.4,0,4096,12178,CalibrationT26Test,no diff or // FILE block found in reply,replies/T26.txt,patches/T26.patch
+T27,Kafka events missing the eventId field crash with a raw NullPointerException,hard,bug,nvidia,minimaxai/minimax-m3.1-flash,,,error,123.0,0,4096,2415,CalibrationT27Test,model returned no content,replies/T27.txt,patches/T27.patch
+T28,Outbox events are marked published even when the Kafka send fails,hard,bug,nvidia,minimaxai/minimax-m3.1-flash,97,,patch_failed,59.1,0,4096,5049,CalibrationT28Test,"patch does not apply cleanly:
+error: patch failed: src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java:44
+error: src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java: patch does not apply
+",replies/T28.txt,patches/T28.patch
+T29,Booking payload swaps userId and slotId,hard,bug,nvidia,minimaxai/minimax-m3.1-flash,100,True,ok,46.7,0,4096,12204,CalibrationT29Test,,replies/T29.txt,patches/T29.patch
+T30,Slot cache invalidation fires for the slot ID instead of the resource ID,hard,bug,nvidia,minimaxai/minimax-m3.1-flash,96,True,ok,61.9,0,4096,12209,CalibrationT30Test,,replies/T30.txt,patches/T30.patch

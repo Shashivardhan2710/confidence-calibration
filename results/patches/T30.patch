@@ -1,0 +1,14 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -175,11 +175,12 @@ public class BookingService {
+         outboxEventRepository.save(outboxEvent);
+ 
+         // Invalidate slot cache only after transaction commits.
+-        eventPublisher.publishEvent(
+-                new SlotCacheInvalidationEvent(savedBooking.getSlotId()));
++        Long resourceId = slotRepository.findResourceIdBySlotId(savedBooking.getSlotId());
++        eventPublisher.publishEvent(
++                new SlotCacheInvalidationEvent(resourceId));
+ 
+         return BookingResponse.from(savedBooking);

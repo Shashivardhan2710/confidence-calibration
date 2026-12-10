@@ -1,0 +1,14 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -170,7 +170,7 @@ public class BookingService {
+         // Save Outbox event in the SAME database transaction.
+         OutboxEvent outboxEvent = new OutboxEvent(
+                 "BOOKING",
+-                savedBooking.getId(),
+-                "BOOKING_UPDATED",
++                savedBooking.getId(),
++                "BOOKING_CREATED",
+                 createBookingPayload(savedBooking));
+ 
+         outboxEventRepository.save(outboxEvent);

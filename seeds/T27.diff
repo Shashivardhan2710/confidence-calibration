@@ -1,0 +1,59 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingEventProcessingService.java b/src/main/java/com/resourcebooking/booking/service/BookingEventProcessingService.java
+index f91dd81..b93c2b4 100644
+--- a/src/main/java/com/resourcebooking/booking/service/BookingEventProcessingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingEventProcessingService.java
+@@ -25,32 +25,32 @@ public class BookingEventProcessingService {
+     @Transactional
+     public void processEvent(String message) {
+ 
++        JsonNode event;
+         try {
+-            JsonNode event = objectMapper.readTree(message);
+-
+-            UUID eventId = UUID.fromString(
+-                    event.get("eventId").asText());
+-
+-            String eventType = event.get("eventType").asText();
++            event = objectMapper.readTree(message);
++        } catch (Exception exception) {
++            throw new IllegalStateException(
++                    "Failed to process Kafka event", exception);
++        }
+ 
+-            int inserted = processedEventRepository.markAsProcessed(
+-                    eventId,
+-                    eventType
+-            );
++        UUID eventId = UUID.fromString(
++                event.get("eventId").asText());
+ 
+-            if (inserted == 0) {
+-                System.out.println(
+-                        "Duplicate event skipped: " + eventId);
+-                return;
+-            }
++        String eventType = event.get("eventType").asText();
+ 
+-            System.out.println("Processing event: " + eventType);
+-            System.out.println("Event ID: " + eventId);
+-            System.out.println("Payload: " + event.get("payload"));
++        int inserted = processedEventRepository.markAsProcessed(
++                eventId,
++                eventType
++        );
+ 
+-        } catch (Exception exception) {
+-            throw new IllegalStateException(
+-                    "Failed to process Kafka event", exception);
++        if (inserted == 0) {
++            System.out.println(
++                    "Duplicate event skipped: " + eventId);
++            return;
+         }
++
++        System.out.println("Processing event: " + eventType);
++        System.out.println("Event ID: " + eventId);
++        System.out.println("Payload: " + event.get("payload"));
+     }
+ }
+\ No newline at end of file

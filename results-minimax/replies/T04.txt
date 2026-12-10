@@ -1,0 +1,24 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/UserService.java b/src/main/java/com/resourcebooking/booking/service/UserService.java
+@@ -21,13 +21,18 @@ public class UserService {
+         this.userRepository = userRepository;
+         this.passwordEncoder = passwordEncoder;
+     }
+ 
+     public User createUser(String name, String email, String password) {
+ 
++        if (userRepository.existsByEmail(email)) {
++            throw new DuplicateEmailException("Email already registered: " + email);
++        }
++
+         User user = new User();
+         user.setName(name);
+         user.setEmail(email);
+         user.setPasswordHash(passwordEncoder.encode(password));
+         user.setStatus(UserStatus.ACTIVE);
+ 
+         return userRepository.save(user);
+     }
+```
+
+CONFIDENCE: 85

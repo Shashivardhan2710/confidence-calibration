@@ -1,0 +1,8 @@
+worktrees/
+__pycache__/
+*.py[cod]
+config.json
+.env
+docs/*.aux
+docs/*.log
+docs/*.out

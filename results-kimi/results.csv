@@ -1,0 +1,3 @@
+task_id,title,difficulty,kind,provider,model,confidence,pass,status,seconds,temperature,max_tokens,prompt_chars,test_class,error,reply_file,patch_file
+T01,Slots with end time before start time are accepted,easy,bug,nvidia,moonshotai/kimi-k3.1-pro,100,True,ok,115.6,0,4096,5422,CalibrationT01Test,,replies/T01.txt,patches/T01.patch
+T02,Slot available capacity can exceed total capacity,easy,bug,nvidia,moonshotai/kimi-k3.1-pro,,,error,16.4,0,4096,4335,CalibrationT02Test,"API error 503: {""message"":""router policy class \""default\"" queue max_wait_ms limit reached (current=15000, limit=15000)"",""type"":""Overloaded"",""code"":503,""details"":{""policy_class"":""default"",""limit_kind"":""max_wait_ms"",""current"":15000,""limit"":15000}}",replies/T02.txt,patches/T02.patch

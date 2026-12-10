@@ -1,0 +1,11 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/dto/CreateBookingRequest.java b/src/main/java/com/resourcebooking/booking/dto/CreateBookingRequest.java
+--- a/src/main/java/com/resourcebooking/booking/dto/CreateBookingRequest.java
++++ b/src/main/java/com/resourcebooking/booking/dto/CreateBookingRequest.java
+@@ -15,3 +15,4 @@ public class CreateBookingRequest {
+     @NotNull
++    @Positive
+     private Integer quantity;
+ 
+CONFIDENCE: 99
+```

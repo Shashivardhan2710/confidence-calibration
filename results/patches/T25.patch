@@ -1,0 +1,16 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -127,6 +127,14 @@ public class BookingService {
+             return BookingResponse.from(originalBooking);
+         }
+ 
++        // A FAILED key must never be reused.
++        if (savedKey.getStatus() == IdempotencyStatus.FAILED) {
++            throw new IllegalStateException(
++                    "Idempotency key is in FAILED state and cannot be reused");
++        }
++
+         // Reserve capacity atomically.
+         int updated = slotRepository.reserveCapacity(
+                 request.getSlotId(),

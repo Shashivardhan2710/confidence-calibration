@@ -1,0 +1,18 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -189,11 +189,11 @@ public class BookingService {
+     private String createBookingPayload(Booking booking) {
+ 
+         return String.format(
+                 "{\"bookingId\":%d,\"bookingReference\":\"%s\","
+                         + "\"userId\":%d,\"slotId\":%d,\"quantity\":%d}",
+                 booking.getId(),
+                 booking.getBookingReference(),
+-                booking.getSlotId(),
+-                booking.getUserId(),
++                booking.getUserId(),
++                booking.getSlotId(),
+                 booking.getQuantity());
+     }
+ 

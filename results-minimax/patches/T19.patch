@@ -1,0 +1,13 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java b/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java
+--- a/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java
++++ b/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java
+@@ -47,7 +47,8 @@
+                 kafkaTemplate.send(
+                         TOPIC,
+                         event.getId().toString(),
+                         message
+                 ).get();
+ 
++                event.markPublished();
+                 outboxEventRepository.save(event);
+ 

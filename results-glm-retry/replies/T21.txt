@@ -1,0 +1,16 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingEventProcessingService.java b/src/main/java/com/resourcebooking/booking/service/BookingEventProcessingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingEventProcessingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingEventProcessingService.java
+@@ -49,7 +49,7 @@
+             System.out.println("Payload: " + event.get("payload"));
+ 
+         } catch (Exception exception) {
+-            System.out.println("Skipped bad event: " + message);
++            throw new IllegalStateException("Failed to process event: " + message, exception);
+         }
+     }
+ }
+```
+
+CONFIDENCE: 92

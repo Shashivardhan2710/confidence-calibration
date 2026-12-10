@@ -1,0 +1,24 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java b/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
+--- a/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
++++ b/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
+@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
+ 
+ import java.util.List;
++import java.time.LocalDateTime;
+ 
+ @Service
+ public class AvailabilitySlotService {
+@@ -29,6 +30,11 @@ public class AvailabilitySlotService {
+     public SlotResponse createSlot(CreateSlotRequest request) {
+ 
++        if (!request.getStartTime().isAfter(LocalDateTime.now())) {
++            throw new IllegalArgumentException("Start time must be in the future");
++        }
++
+         if (!request.getEndTime().isAfter(request.getStartTime())) {
+             throw new IllegalArgumentException(
+                     "End time must be after start time"
+             );
+         }
+
+CONFIDENCE: 95

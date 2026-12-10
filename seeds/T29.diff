@@ -1,0 +1,14 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+index 801082e..892f887 100644
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -224,8 +224,8 @@ public class BookingService {
+                         + "\"userId\":%d,\"slotId\":%d,\"quantity\":%d}",
+                 booking.getId(),
+                 booking.getBookingReference(),
+-                booking.getUserId(),
+                 booking.getSlotId(),
++                booking.getUserId(),
+                 booking.getQuantity());
+     }
+ 

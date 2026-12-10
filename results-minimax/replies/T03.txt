@@ -1,0 +1,17 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java b/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
+--- a/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
++++ b/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
+@@ -50,6 +50,8 @@
+         slot.setCapacity(request.getCapacity());
+         slot.setAvailableCapacity(request.getAvailableCapacity());
+ 
+-        slot.setStatus(SlotStatus.AVAILABLE);
++        slot.setStatus(request.getAvailableCapacity() == 0
++                ? SlotStatus.FULL
++                : SlotStatus.AVAILABLE);
+ 
+         AvailabilitySlot savedSlot = slotRepository.save(slot);
+```
+
+CONFIDENCE: 97

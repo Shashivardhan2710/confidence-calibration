@@ -1,0 +1,39 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -227,7 +227,7 @@ public class BookingService {
+ 
+         int updated = slotRepository.restoreCapacity(
+                 booking.getSlotId(),
+-                1);
++                booking.getQuantity());
+ 
+         if (updated != 1) {
+             throw new IllegalStateException(
+@@ -235,7 +235,7 @@ public class BookingService {
+ 
+         booking.setStatus(BookingStatus.CANCELLED);
+ 
+-        Booking savedBooking = bookingRepository.save(booking);
++        Booking savedBooking = bookingRepository.save(booking);
+ 
+         // Save cancellation event in the SAME transaction.
+         OutboxEvent outboxEvent = new OutboxEvent(
+@@ -243,7 +243,7 @@ public class BookingService {
+                 "BOOKING_CANCELLED",
+                 createBookingPayload(savedBooking));
+ 
+-        outboxEventRepository.save(outboxEvent);
++        outboxEventRepository.save(outboxEvent);
+ 
+         // Invalidate slot cache after successful commit.
+         Long resourceId = slotRepository.findResourceIdBySlotId(
+@@ -251,7 +251,7 @@ public class BookingService {
+                 savedBooking.getSlotId());
+ 
+         eventPublisher.publishEvent(
+-                new SlotCacheInvalidationEvent(resourceId));
++                new SlotCacheInvalidationEvent(resourceId));
+ 
+         return BookingResponse.from(savedBooking);
+     }

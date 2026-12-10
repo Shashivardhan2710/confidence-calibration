@@ -1,0 +1,16 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+index 801082e..b8ed07f 100644
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -166,11 +166,6 @@ public class BookingService {
+             return BookingResponse.from(originalBooking);
+         }
+ 
+-        if (savedKey.getStatus() != IdempotencyStatus.PROCESSING) {
+-            throw new IllegalStateException(
+-                    "This idempotency key cannot be reused");
+-        }
+-
+         // Reserve capacity atomically.
+         int updated = slotRepository.reserveCapacity(
+                 request.getSlotId(),

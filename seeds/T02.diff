@@ -1,0 +1,17 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java b/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
+index b77b915..327552a 100644
+--- a/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
++++ b/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
+@@ -36,12 +36,6 @@ public class AvailabilitySlotService {
+             );
+         }
+ 
+-        if (request.getAvailableCapacity() > request.getCapacity()) {
+-            throw new IllegalArgumentException(
+-                    "Available capacity cannot exceed capacity"
+-            );
+-        }
+-
+         AvailabilitySlot slot = new AvailabilitySlot();
+ 
+         slot.setResourceId(request.getResourceId());

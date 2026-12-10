@@ -1,0 +1,14 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+index 801082e..db4954f 100644
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -152,8 +152,7 @@ public class BookingService {
+             Long originalBookingId = savedKey.getBookingId();
+ 
+             if (originalBookingId == null) {
+-                throw new IllegalStateException(
+-                        "Completed idempotency record has no booking");
++                return BookingResponse.from(new Booking());
+             }
+ 
+             Booking originalBooking = bookingRepository

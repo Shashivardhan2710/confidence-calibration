@@ -1,0 +1,13 @@
+diff --git a/src/main/java/com/resourcebooking/booking/dto/CreateBookingRequest.java b/src/main/java/com/resourcebooking/booking/dto/CreateBookingRequest.java
+--- a/src/main/java/com/resourcebooking/booking/dto/CreateBookingRequest.java
++++ b/src/main/java/com/resourcebooking/booking/dto/CreateBookingRequest.java
+@@ -12,7 +12,8 @@ public class CreateBookingRequest {
+ 
+     @NotNull
+     private Long slotId;
+ 
+     @NotNull
++    @Positive
+     private Integer quantity;
+ 
+     public Long getUserId() { return userId; }

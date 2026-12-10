@@ -1,0 +1,23 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/dto/SlotResponse.java b/src/main/java/com/resourcebooking/booking/dto/SlotResponse.java
+--- a/src/main/java/com/resourcebooking/booking/dto/SlotResponse.java
++++ b/src/main/java/com/resourcebooking/booking/dto/SlotResponse.java
+@@ -10,7 +10,7 @@ public record SlotResponse(
+         SlotStatus status
+ ) {
+     public static SlotResponse from(AvailabilitySlot slot) {
+         return new SlotResponse(
+                 slot.getId(),
+                 slot.getResourceId(),
+                 slot.getStartTime(),
+                 slot.getEndTime(),
+                 slot.getCapacity(),
+-                slot.getCapacity(),
++                slot.getAvailableCapacity(),
+                 slot.getStatus()
+         );
+     }
+ }
+```
+
+CONFIDENCE: 100

@@ -1,0 +1,19 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -127,6 +127,10 @@ public class BookingService {
+             throw new IllegalStateException(
+                     "This idempotency key cannot be reused");
+         }
+ 
++        if (!userRepository.existsById(request.getUserId())) {
++            throw new NoSuchElementException("User not found with ID: " + request.getUserId());
++        }
++
+         // Reserve capacity atomically.
+         int updated = slotRepository.reserveCapacity(
+                 request.getSlotId(),
+```
+
+CONFIDENCE: 95

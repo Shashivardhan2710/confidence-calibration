@@ -1,0 +1,13 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+index 801082e..8933af8 100644
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -114,7 +114,7 @@ public class BookingService {
+             CreateBookingRequest request,
+             String idempotencyKey) {
+ 
+-        if (idempotencyKey == null || idempotencyKey.isBlank()
++        if (idempotencyKey == null
+                 || idempotencyKey.length() > 200) {
+ 
+             throw new IllegalArgumentException(

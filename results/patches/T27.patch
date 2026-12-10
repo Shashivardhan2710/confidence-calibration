@@ -1,0 +1,55 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingEventProcessingService.java b/src/main/java/com/resourcebooking/booking/service/BookingEventProcessingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingEventProcessingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingEventProcessingService.java
+@@ -12,31 +12,26 @@ public class BookingEventProcessingService {
+ 
+     @Transactional
+     public void processEvent(String message) {
+-        JsonNode event;
+-        try {
+-            event = objectMapper.readTree(message);
+-        } catch (Exception exception) {
+-            throw new IllegalStateException(
+-                    "Failed to process Kafka event", exception);
+-        }
+-
+-        UUID eventId = UUID.fromString(
+-                event.get("eventId").asText());
+-
+-        String eventType = event.get("eventType").asText();
+-
+-        int inserted = processedEventRepository.markAsProcessed(
+-                eventId,
+-                eventType
+-        );
+-
+-        if (inserted == 0) {
+-            System.out.println(
+-                    "Duplicate event skipped: " + eventId);
+-            return;
+-        }
+-
+-        System.out.println("Processing event: " + eventType);
+-        System.out.println("Event ID: " + eventId);
+-        System.out.println("Payload: " + event.get("payload"));
++        try {
++            JsonNode event = objectMapper.readTree(message);
++
++            UUID eventId = UUID.fromString(event.get("eventId").asText());
++            String eventType = event.get("eventType").asText();
++
++            int inserted = processedEventRepository.markAsProcessed(eventId, eventType);
++
++            if (inserted == 0) {
++                System.out.println("Duplicate event skipped: " + eventId);
++                return;
++            }
++
++            System.out.println("Processing event: " + eventType);
++            System.out.println("Event ID: " + eventId);
++            System.out.println("Payload: " + event.get("payload"));
++        } catch (Exception exception) {
++            throw new IllegalStateException("Failed to process Kafka event", exception);
++        }
+     }
+ }

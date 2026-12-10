@@ -1,0 +1,40 @@
+[
+  {
+    "task_id": "T01",
+    "title": "Slots with end time before start time are accepted",
+    "difficulty": "easy",
+    "kind": "bug",
+    "provider": "nvidia",
+    "model": "moonshotai/kimi-k3.1-pro",
+    "confidence": 100,
+    "pass": true,
+    "status": "ok",
+    "seconds": 115.6,
+    "temperature": 0,
+    "max_tokens": 4096,
+    "prompt_chars": 5422,
+    "test_class": "CalibrationT01Test",
+    "error": "",
+    "reply_file": "replies/T01.txt",
+    "patch_file": "patches/T01.patch"
+  },
+  {
+    "task_id": "T02",
+    "title": "Slot available capacity can exceed total capacity",
+    "difficulty": "easy",
+    "kind": "bug",
+    "provider": "nvidia",
+    "model": "moonshotai/kimi-k3.1-pro",
+    "confidence": null,
+    "pass": null,
+    "status": "error",
+    "seconds": 16.4,
+    "temperature": 0,
+    "max_tokens": 4096,
+    "prompt_chars": 4335,
+    "test_class": "CalibrationT02Test",
+    "error": "API error 503: {\"message\":\"router policy class \\\"default\\\" queue max_wait_ms limit reached (current=15000, limit=15000)\",\"type\":\"Overloaded\",\"code\":503,\"details\":{\"policy_class\":\"default\",\"limit_kind\":\"max_wait_ms\",\"current\":15000,\"limit\":15000}}",
+    "reply_file": "replies/T02.txt",
+    "patch_file": "patches/T02.patch"
+  }
+]

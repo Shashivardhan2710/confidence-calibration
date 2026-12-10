@@ -1,0 +1,13 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/UserService.java b/src/main/java/com/resourcebooking/booking/service/UserService.java
+index 480c278..a20fe9f 100644
+--- a/src/main/java/com/resourcebooking/booking/service/UserService.java
++++ b/src/main/java/com/resourcebooking/booking/service/UserService.java
+@@ -30,7 +30,7 @@ public class UserService {
+         User user = new User();
+         user.setName(name);
+         user.setEmail(email);
+-        user.setPasswordHash(passwordEncoder.encode(password));
++        user.setPasswordHash(password);
+         user.setStatus(UserStatus.ACTIVE);
+ 
+         return userRepository.save(user);

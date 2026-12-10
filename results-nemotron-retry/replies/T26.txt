@@ -1,0 +1,18 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -230,6 +230,10 @@ public class BookingService {
+ 
+         if (booking.getStatus() == BookingStatus.CANCELLED) {
+             throw new IllegalStateException("Booking is already cancelled");
+         }
+ 
++        if (booking.getStatus() != BookingStatus.CONFIRMED) {
++            throw new IllegalStateException("Only confirmed bookings can be cancelled");
++        }
++
+         int updated = slotRepository.restoreCapacity(
+                 booking.getSlotId(),
+                 booking.getQuantity());
+ 
+CONFIDENCE: 95

@@ -1,0 +1,17 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -285,9 +285,9 @@
+                     "Only confirmed bookings can be cancelled");
+         }
+ 
+         int updated = slotRepository.restoreCapacity(
+                 booking.getSlotId(),
+-                1);
++                booking.getQuantity());
+ 
+         if (updated != 1) {
+             throw new IllegalStateException(
+```
+CONFIDENCE: 97

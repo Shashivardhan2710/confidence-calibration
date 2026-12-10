@@ -1,0 +1,29 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java b/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
+--- a/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
++++ b/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
+@@ -11,7 +11,8 @@
+ import org.springframework.stereotype.Service;
+ import org.springframework.transaction.annotation.Transactional;
+ 
+-import java.util.List;
++import java.time.LocalDateTime;
++import java.util.List;
+ 
+ @Service
+ public class AvailabilitySlotService {
+@@ -30,6 +31,12 @@
+     @Transactional
+     public SlotResponse createSlot(CreateSlotRequest request) {
+ 
++        if (request.getStartTime().isBefore(LocalDateTime.now())) {
++            throw new IllegalArgumentException(
++                    "Start time cannot be in the past"
++            );
++        }
++
+         if (!request.getEndTime().isAfter(request.getStartTime())) {
+             throw new IllegalArgumentException(
+                     "End time must be after start time"
+CONFIDENCE: 93
+```

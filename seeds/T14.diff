@@ -1,0 +1,16 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+index 801082e..a0a2c00 100644
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -176,11 +176,6 @@ public class BookingService {
+                 request.getSlotId(),
+                 request.getQuantity());
+ 
+-        if (updated == 0) {
+-            throw new SlotUnavailableException(
+-                    "Slot is unavailable or has insufficient capacity");
+-        }
+-
+         Booking booking = new Booking();
+ 
+         booking.setBookingReference(UUID.randomUUID().toString());

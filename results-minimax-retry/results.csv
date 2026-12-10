@@ -1,0 +1,16 @@
+task_id,title,difficulty,kind,provider,model,confidence,pass,status,seconds,temperature,max_tokens,prompt_chars,test_class,error,reply_file,patch_file
+T04,Registering with an already-used email succeeds,easy,bug,nvidia,minimaxai/minimax-m3.1-flash,88,False,ok,232.8,0,4096,4419,CalibrationT04Test,"maven exit 1: WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by lombok.permit.Permit
+WARNING: Please consider reporting this to the maintainers of class lombok.permit.Permit
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+",replies/T04.txt,patches/T04.patch
+T06,New bookings are created with status CANCELLED,easy,bug,nvidia,minimaxai/minimax-m3.1-flash,99,True,ok,85.2,0,4096,12280,CalibrationT06Test,,replies/T06.txt,patches/T06.patch
+T08,Booking responses swap slotId and quantity,easy,bug,nvidia,minimaxai/minimax-m3.1-flash,100,True,ok,65.3,0,4096,3353,CalibrationT08Test,,replies/T08.txt,patches/T08.patch
+T13,Bookings can be created for users that do not exist,medium,bug,nvidia,minimaxai/minimax-m3.1-flash,,,error,361.0,0,4096,11896,CalibrationT13Test,model returned no content,replies/T13.txt,patches/T13.patch
+T15,Retrying a booking with the same idempotency key creates a duplicate,medium,bug,nvidia,minimaxai/minimax-m3.1-flash,,,error,104.4,0,4096,13615,CalibrationT15Test,model returned no content,replies/T15.txt,patches/T15.patch
+T17,Cancelling a booking restores only 1 unit of capacity,medium,bug,nvidia,minimaxai/minimax-m3.1-flash,97,True,ok,83.0,0,4096,11993,CalibrationT17Test,,replies/T17.txt,patches/T17.patch
+T18,Cancelling a booking writes no cancellation event to the outbox,medium,bug,nvidia,minimaxai/minimax-m3.1-flash,97,True,ok,264.6,0,4096,14129,CalibrationT18Test,,replies/T18.txt,patches/T18.patch
+T21,Malformed Kafka messages are silently skipped,medium,bug,nvidia,minimaxai/minimax-m3.1-flash,,,error,264.0,0,4096,2326,CalibrationT21Test,model returned no content,replies/T21.txt,patches/T21.patch
+T26,Non-confirmed bookings can be cancelled,hard,bug,nvidia,minimaxai/minimax-m3.1-flash,,,error,128.2,0,4096,12178,CalibrationT26Test,model returned no content,replies/T26.txt,patches/T26.patch
+T27,Kafka events missing the eventId field crash with a raw NullPointerException,hard,bug,nvidia,minimaxai/minimax-m3.1-flash,,,error,193.8,0,4096,2415,CalibrationT27Test,model returned no content,replies/T27.txt,patches/T27.patch
+T28,Outbox events are marked published even when the Kafka send fails,hard,bug,nvidia,minimaxai/minimax-m3.1-flash,97,True,ok,135.1,0,4096,5047,CalibrationT28Test,,replies/T28.txt,patches/T28.patch

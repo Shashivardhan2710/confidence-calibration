@@ -1,0 +1,8 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -188,3 +188,3 @@
+         booking.setSlotId(request.getSlotId());
+         booking.setQuantity(request.getQuantity());
+-        booking.setStatus(BookingStatus.CANCELLED);
++        booking.setStatus(BookingStatus.CONFIRMED);

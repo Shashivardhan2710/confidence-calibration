@@ -1,0 +1,18 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -130,6 +130,10 @@ public class BookingService {
+         // Reserve capacity atomically.
+         int updated = slotRepository.reserveCapacity(
+                 request.getSlotId(),
+                 request.getQuantity());
+ 
++        if (updated != 1) {
++            throw new SlotUnavailableException("Slot capacity not available");
++        }
++
+         Booking booking = new Booking();
+ 
+         booking.setBookingReference(UUID.randomUUID().toString());
+
+CONFIDENCE: 95

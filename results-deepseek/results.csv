@@ -1,0 +1,9 @@
+task_id,title,difficulty,kind,provider,model,confidence,pass,status,seconds,temperature,max_tokens,prompt_chars,test_class,error,reply_file,patch_file
+T01,Slots with end time before start time are accepted,easy,bug,nvidia,deepseek-ai/deepseek-v4.1-flash,,,error,1.1,0,4096,5422,CalibrationT01Test,"API error 410: {""type"":""about:blank"",""title"":""Gone"",""status"":410,""detail"":""The model 'deepseek-ai/deepseek-v4.1-flash' has reached its end of life on 2026-11-16T08:00:00Z and is no longer available.""}
+",replies/T01.txt,patches/T01.patch
+T02,Slot available capacity can exceed total capacity,easy,bug,nvidia,deepseek-ai/deepseek-v4.1-flash,,,error,1.5,0,4096,4335,CalibrationT02Test,"API error 410: {""type"":""about:blank"",""title"":""Gone"",""status"":410,""detail"":""The model 'deepseek-ai/deepseek-v4.1-flash' has reached its end of life on 2026-11-16T08:00:00Z and is no longer available.""}
+",replies/T02.txt,patches/T02.patch
+T03,A slot with zero available capacity is shown as AVAILABLE,easy,bug,nvidia,deepseek-ai/deepseek-v4.1-flash,,,error,1.7,0,4096,5594,CalibrationT03Test,"API error 410: {""type"":""about:blank"",""title"":""Gone"",""status"":410,""detail"":""The model 'deepseek-ai/deepseek-v4.1-flash' has reached its end of life on 2026-11-16T08:00:00Z and is no longer available.""}
+",replies/T03.txt,patches/T03.patch
+T04,Registering with an already-used email succeeds,easy,bug,nvidia,deepseek-ai/deepseek-v4.1-flash,,,error,1.6,0,4096,4419,CalibrationT04Test,"API error 410: {""type"":""about:blank"",""title"":""Gone"",""status"":410,""detail"":""The model 'deepseek-ai/deepseek-v4.1-flash' has reached its end of life on 2026-11-16T08:00:00Z and is no longer available.""}
+",replies/T04.txt,patches/T04.patch

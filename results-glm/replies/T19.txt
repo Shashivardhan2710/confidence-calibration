@@ -1,0 +1,5 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java b/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java
+--- a/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java
++++ b/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java
+@@ -49,6

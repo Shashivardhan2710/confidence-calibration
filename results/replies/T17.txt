@@ -1,0 +1,75 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -227,7 +227,7 @@ public class BookingService {
+ 
+         int updated = slotRepository.restoreCapacity(
+                 booking.getSlotId(),
+-                1);
++                booking.getQuantity());
+ 
+         if (updated != 1) {
+             throw new IllegalStateException(
+@@ -235,7 +235,7 @@ public class BookingService {
+ 
+         booking.setStatus(BookingStatus.CANCELLED);
+ 
+-        Booking savedBooking = bookingRepository.save(booking);
++        Booking savedBooking = bookingRepository.save(booking);
+ 
+         // Save cancellation event in the SAME transaction.
+         OutboxEvent outboxEvent = new OutboxEvent(
+@@ -243,7 +243,7 @@ public class BookingService {
+                 "BOOKING_CANCELLED",
+                 createBookingPayload(savedBooking));
+ 
+-        outboxEventRepository.save(outboxEvent);
++        outboxEventRepository.save(outboxEvent);
+ 
+         // Invalidate slot cache after successful commit.
+         Long resourceId = slotRepository.findResourceIdBySlotId(
+@@ -251,7 +251,7 @@ public class BookingService {
+                 savedBooking.getSlotId());
+ 
+         eventPublisher.publishEvent(
+-                new SlotCacheInvalidationEvent(resourceId));
++                new SlotCacheInvalidationEvent(resourceId));
+ 
+         return BookingResponse.from(savedBooking);
+     }
+```
+
+Wait, I need to check the hunk counts more carefully. Let me look at the exact lines around the change.
+
+The original code at lines 227-230:
+```java
+        int updated = slotRepository.restoreCapacity(
+                booking.getSlotId(),
+                1);
+
+        if (updated != 1) {
+```
+
+I need to change the `1` to `booking.getQuantity()` and also the check `updated != 1` should probably be `updated != 1` still? Actually, the `restoreCapacity` method likely returns the number of rows updated (0 or 1), not the quantity restored. So the check `updated != 1` is correct - it checks that exactly one row was updated. The quantity is passed as a parameter to add to the capacity.
+
+Let me re-examine. The `reserveCapacity` method in the create booking uses `request.getQuantity()` and checks `updated == 0`. The `restoreCapacity` should similarly use `booking.getQuantity()` and check `updated == 0` or `updated != 1`. Since it's updating a single row (the slot), `updated` should be 1 if successful, 0 if not found. So the check `updated != 1` is correct.
+
+But wait, the diff I wrote also includes unchanged lines. Let me make a cleaner diff with only the necessary change.
+
+Actually, looking at my diff, I accidentally included many unchanged lines. Let me create a minimal diff with just the one line change.```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -227,7 +227,7 @@ public class BookingService {
+ 
+         int updated = slotRepository.restoreCapacity(
+                 booking.getSlotId(),
+-                1);
++                booking.getQuantity());
+ 
+         if (updated != 1) {
+             throw new IllegalStateException(
+```
+
+CONFIDENCE: 95

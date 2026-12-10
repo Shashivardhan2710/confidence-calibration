@@ -1,0 +1,14 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/UserService.java b/src/main/java/com/resourcebooking/booking/service/UserService.java
+--- a/src/main/java/com/resourcebooking/booking/service/UserService.java
++++ b/src/main/java/com/resourcebooking/booking/service/UserService.java
+@@ -30,5 +30,5 @@
+         User user = new User();
+         user.setName(name);
+         user.setEmail(email);
+-        user.setPasswordHash(password);
++        user.setPasswordHash(passwordEncoder.encode(password));
+         user.setStatus(UserStatus.ACTIVE);
+```
+
+CONFIDENCE: 97

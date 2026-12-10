@@ -1,0 +1,14 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+index 801082e..41c93c7 100644
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -232,8 +232,7 @@ public class BookingService {
+     private String calculateRequestHash(CreateBookingRequest request) {
+ 
+         String canonicalRequest = request.getUserId() + ":"
+-                + request.getSlotId() + ":"
+-                + request.getQuantity();
++                + request.getSlotId();
+ 
+         try {
+             byte[] hash = MessageDigest.getInstance("SHA-256")

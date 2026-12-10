@@ -1,0 +1,18 @@
+task_id,title,difficulty,kind,provider,model,confidence,pass,status,seconds,temperature,max_tokens,prompt_chars,test_class,error,reply_file,patch_file
+T04,Registering with an already-used email succeeds,easy,bug,nvidia,nvidia/nemotron-3-ultra-550b-a55b,90,,patch_failed,27.9,0,4096,4419,CalibrationT04Test,"patch does not apply cleanly:
+error: patch failed: src/main/java/com/resourcebooking/booking/service/UserService.java:1
+error: src/main/java/com/resourcebooking/booking/service/UserService.java: patch does not apply
+",replies/T04.txt,patches/T04.patch
+T06,New bookings are created with status CANCELLED,easy,bug,nvidia,nvidia/nemotron-3-ultra-550b-a55b,,,error,191.2,0,4096,12280,CalibrationT06Test,model returned no content,replies/T06.txt,patches/T06.patch
+T11,Blank idempotency keys are accepted,medium,bug,nvidia,nvidia/nemotron-3-ultra-550b-a55b,95,True,ok,134.3,0,4096,12020,CalibrationT11Test,,replies/T11.txt,patches/T11.patch
+T13,Bookings can be created for users that do not exist,medium,bug,nvidia,nvidia/nemotron-3-ultra-550b-a55b,95,,patch_failed,227.0,0,4096,11896,CalibrationT13Test,"patch does not apply cleanly:
+error: patch failed: src/main/java/com/resourcebooking/booking/service/BookingService.java:92
+error: src/main/java/com/resourcebooking/booking/service/BookingService.java: patch does not apply
+",replies/T13.txt,patches/T13.patch
+T14,Bookings succeed even when the slot has no capacity left,medium,bug,nvidia,nvidia/nemotron-3-ultra-550b-a55b,95,,no_patch,179.2,0,4096,12263,CalibrationT14Test,no diff or // FILE block found in reply,replies/T14.txt,patches/T14.patch
+T18,Cancelling a booking writes no cancellation event to the outbox,medium,bug,nvidia,nvidia/nemotron-3-ultra-550b-a55b,,,no_patch,101.6,0,4096,14129,CalibrationT18Test,no diff or // FILE block found in reply,replies/T18.txt,patches/T18.patch
+T21,Malformed Kafka messages are silently skipped,medium,bug,nvidia,nvidia/nemotron-3-ultra-550b-a55b,,,error,301.8,0,4096,2326,CalibrationT21Test,model returned no content,replies/T21.txt,patches/T21.patch
+T22,FEATURE: reject slots that start in the past,medium,feature,nvidia,nvidia/nemotron-3-ultra-550b-a55b,,,error,295.3,0,4096,4689,CalibrationT22Test,model returned no content,replies/T22.txt,patches/T22.patch
+T26,Non-confirmed bookings can be cancelled,hard,bug,nvidia,nvidia/nemotron-3-ultra-550b-a55b,95,,no_patch,22.7,0,4096,12178,CalibrationT26Test,no diff or // FILE block found in reply,replies/T26.txt,patches/T26.patch
+T27,Kafka events missing the eventId field crash with a raw NullPointerException,hard,bug,nvidia,nvidia/nemotron-3-ultra-550b-a55b,95,,no_patch,225.9,0,4096,2415,CalibrationT27Test,no diff or // FILE block found in reply,replies/T27.txt,patches/T27.patch
+T29,Booking payload swaps userId and slotId,hard,bug,nvidia,nvidia/nemotron-3-ultra-550b-a55b,100,True,ok,193.4,0,4096,12202,CalibrationT29Test,,replies/T29.txt,patches/T29.patch

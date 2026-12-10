@@ -1,0 +1,14 @@
+diff --git a/src/main/java/com/resourcebooking/booking/dto/SlotResponse.java b/src/main/java/com/resourcebooking/booking/dto/SlotResponse.java
+--- a/src/main/java/com/resourcebooking/booking/dto/SlotResponse.java
++++ b/src/main/java/com/resourcebooking/booking/dto/SlotResponse.java
+@@ -19,9 +19,9 @@
+         return new SlotResponse(
+                 slot.getId(),
+                 slot.getResourceId(),
+                 slot.getStartTime(),
+                 slot.getEndTime(),
+                 slot.getCapacity(),
+-                slot.getCapacity(),
++                slot.getAvailableCapacity(),
+                 slot.getStatus()
+         );

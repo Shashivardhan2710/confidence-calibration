@@ -1,0 +1,26 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java b/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java
+--- a/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java
++++ b/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java
+@@ -46,11 +46,12 @@ public class OutboxPublisherService {
+                 kafkaTemplate.send(
+                         TOPIC,
+                         event.getId().toString(),
+                         message
+                 ).get();
+ 
+-                outboxEventRepository.save(event);
++                event.markPublished();
++                outboxEventRepository.save(event);
+ 
+             } catch (Exception exception) {
+ 
+                 throw new IllegalStateException(
+                         "Failed to publish Outbox event: "
+                                 + event.getId(),
+                         exception
+                 );
+             }
+```
+
+CONFIDENCE: 95

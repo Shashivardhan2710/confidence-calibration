@@ -1,0 +1,18 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java b/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
+--- a/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
++++ b/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
+@@ -30,7 +30,7 @@
+     @Transactional
+     public SlotResponse createSlot(CreateSlotRequest request) {
+ 
+-        if (!request.getEndTime().isBefore(request.getStartTime())) {
++        if (!request.getEndTime().isAfter(request.getStartTime())) {
+             throw new IllegalArgumentException(
+                     "End time must be after start time"
+             );
+```
+
+The validation condition was inverted: it threw when the end time was *not before* the start time (i.e., it rejected valid slots and accepted invalid ones). The fix uses `isAfter`, so the exception is thrown unless the end time is strictly after the start time (this also rejects `end == start`, matching "end time must be after start time").
+
+CONFIDENCE: 98

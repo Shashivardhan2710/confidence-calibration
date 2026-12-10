@@ -1,0 +1,29 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java b/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java
+--- a/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java
++++ b/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java
+@@ -38,19 +38,19 @@ public class OutboxPublisherService {
+             try {
+                 String message = String.format(
+                         "{\"eventId\":\"%s\",\"eventType\":\"%s\",\"payload\":%s}",
+                         event.getId(),
+                         event.getEventType(),
+                         event.getPayload()
+                 );
+ 
++                kafkaTemplate.send(
++                        TOPIC,
++                        event.getId().toString(),
++                        message
++                ).get();
++
+                 event.markPublished();
+ 
+                 outboxEventRepository.save(event);
+ 
+-                kafkaTemplate.send(
+-                        TOPIC,
+-                        event.getId().toString(),
+-                        message
+-                ).get();
+-
+             } catch (Exception exception) {

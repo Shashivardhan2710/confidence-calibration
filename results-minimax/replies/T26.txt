@@ -1,0 +1,12 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -279,5 +279,10 @@
+         if (booking.getStatus() == BookingStatus.CANCELLED) {
+             throw new IllegalStateException("Booking is already cancelled");
+         }
+ 
++        if (booking.getStatus() != BookingStatus.CONFIRMED) {
++            throw new IllegalStateException(
++                    "Only confirmed bookings can be cancelled");

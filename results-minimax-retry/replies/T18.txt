@@ -1,0 +1,24 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -297,7 +297,16 @@
+         booking.setStatus(BookingStatus.CANCELLED);
+ 
+         Booking savedBooking = bookingRepository.save(booking);
+ 
++        // Save Outbox event in the SAME database transaction.
++        OutboxEvent outboxEvent = new OutboxEvent(
++                "BOOKING",
++                savedBooking.getId(),
++                "BOOKING_CANCELLED",
++                createBookingPayload(savedBooking));
++
++        outboxEventRepository.save(outboxEvent);
++
+         // Invalidate slot cache after successful commit.
+         Long resourceId = slotRepository.findResourceIdBySlotId(
+                 savedBooking.getSlotId());
+```
+
+CONFIDENCE: 97

@@ -1,0 +1,17 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -224,7 +224,7 @@
+                         + "\"userId\":%d,\"slotId\":%d,\"quantity\":%d}",
+                 booking.getId(),
+                 booking.getBookingReference(),
+-                booking.getSlotId(),
+-                booking.getUserId(),
++                booking.getUserId(),
++                booking.getSlotId(),
+                 booking.getQuantity());
+     }
+```
+
+CONFIDENCE: 100

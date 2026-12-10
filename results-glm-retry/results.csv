@@ -1,0 +1,21 @@
+task_id,title,difficulty,kind,provider,model,confidence,pass,status,seconds,temperature,max_tokens,prompt_chars,test_class,error,reply_file,patch_file
+T04,Registering with an already-used email succeeds,easy,bug,nvidia,z-ai/glm-5.3-flash,,,error,1106.0,0,4096,4419,CalibrationT04Test,model returned no content,replies/T04.txt,patches/T04.patch
+T07,Booking-created events are published with the wrong event type,easy,bug,nvidia,z-ai/glm-5.3-flash,98,True,ok,501.7,0,4096,14454,CalibrationT07Test,,replies/T07.txt,patches/T07.patch
+T12,Idempotency keys longer than 200 characters are accepted,medium,bug,nvidia,z-ai/glm-5.3-flash,99,True,ok,188.6,0,4096,12070,CalibrationT12Test,,replies/T12.txt,patches/T12.patch
+T13,Bookings can be created for users that do not exist,medium,bug,nvidia,z-ai/glm-5.3-flash,,,error,405.6,0,4096,11896,CalibrationT13Test,model returned no content,replies/T13.txt,patches/T13.patch
+T15,Retrying a booking with the same idempotency key creates a duplicate,medium,bug,nvidia,z-ai/glm-5.3-flash,,,error,423.1,0,4096,13617,CalibrationT15Test,model returned no content,replies/T15.txt,patches/T15.patch
+T16,Cancelling a booking silently succeeds when capacity cannot be restored,medium,bug,nvidia,z-ai/glm-5.3-flash,,,error,708.0,0,4096,12189,CalibrationT16Test,model returned no content,replies/T16.txt,patches/T16.patch
+T17,Cancelling a booking restores only 1 unit of capacity,medium,bug,nvidia,z-ai/glm-5.3-flash,,,error,381.5,0,4096,11993,CalibrationT17Test,model returned no content,replies/T17.txt,patches/T17.patch
+T18,Cancelling a booking writes no cancellation event to the outbox,medium,bug,nvidia,z-ai/glm-5.3-flash,,,error,323.8,0,4096,14129,CalibrationT18Test,model returned no content,replies/T18.txt,patches/T18.patch
+T19,Published outbox events stay PENDING forever,medium,bug,nvidia,z-ai/glm-5.3-flash,96,True,ok,282.9,0,4096,4956,CalibrationT19Test,,replies/T19.txt,patches/T19.patch
+T21,Malformed Kafka messages are silently skipped,medium,bug,nvidia,z-ai/glm-5.3-flash,92,,patch_failed,287.1,0,4096,2326,CalibrationT21Test,"patch does not apply cleanly:
+error: patch failed: src/main/java/com/resourcebooking/booking/service/BookingEventProcessingService.java:49
+error: src/main/java/com/resourcebooking/booking/service/BookingEventProcessingService.java: patch does not apply
+",replies/T21.txt,patches/T21.patch
+T22,FEATURE: reject slots that start in the past,medium,feature,nvidia,z-ai/glm-5.3-flash,,,error,1137.2,0,4096,4689,CalibrationT22Test,"model call failed after retries: request error: ('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))",replies/T22.txt,patches/T22.patch
+T23,Same idempotency key with different booking details is not detected,hard,bug,nvidia,z-ai/glm-5.3-flash,,,error,986.7,0,4096,14441,CalibrationT23Test,"model call failed after retries: request error: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=300)",replies/T23.txt,patches/T23.patch
+T24,Idempotent retry crashes silently when the original booking is missing,hard,bug,nvidia,z-ai/glm-5.3-flash,,,error,808.4,0,4096,14539,CalibrationT24Test,model returned no content,replies/T24.txt,patches/T24.patch
+T25,A FAILED idempotency key can be reused for a new booking,hard,bug,nvidia,z-ai/glm-5.3-flash,,,error,1202.7,0,4096,12260,CalibrationT25Test,"model call failed after retries: request error: HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Read timed out. (read timeout=300)",replies/T25.txt,patches/T25.patch
+T26,Non-confirmed bookings can be cancelled,hard,bug,nvidia,z-ai/glm-5.3-flash,,,error,564.6,0,4096,12178,CalibrationT26Test,model returned no content,replies/T26.txt,patches/T26.patch
+T27,Kafka events missing the eventId field crash with a raw NullPointerException,hard,bug,nvidia,z-ai/glm-5.3-flash,95,True,ok,310.1,0,4096,2415,CalibrationT27Test,,replies/T27.txt,patches/T27.patch
+T30,Slot cache invalidation fires for the slot ID instead of the resource ID,hard,bug,nvidia,z-ai/glm-5.3-flash,,,no_patch,589.3,0,4096,12207,CalibrationT30Test,no diff or // FILE block found in reply,replies/T30.txt,patches/T30.patch

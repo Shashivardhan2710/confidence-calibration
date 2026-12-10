@@ -1,0 +1,21 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -105,6 +105,17 @@ public class BookingService {
+         if (!savedKey.getRequestHash().equals(requestHash)) {
+             throw new IllegalStateException(
+                     "Idempotency key was already used with different booking details");
+         }
+ 
++        // If the idempotency key is already completed, return the existing booking.
++        if (savedKey.getStatus() == IdempotencyStatus.COMPLETED) {
++            idempotentRetries.increment();
++            Booking existingBooking = bookingRepository.findById(savedKey.getBookingId())
++                    .orElseThrow(() -> new IllegalStateException(
++                            "Booking not found for completed idempotency key"));
++            return BookingResponse.from(existingBooking);
++        }
++
+         // Reserve capacity atomically.
+         int updated = slotRepository.reserveCapacity(
+                 request.getSlotId(),

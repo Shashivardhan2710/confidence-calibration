@@ -1,0 +1,18 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/BookingService.java b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+--- a/src/main/java/com/resourcebooking/booking/service/BookingService.java
++++ b/src/main/java/com/resourcebooking/booking/service/BookingService.java
+@@ -114,9 +114,9 @@
+             String idempotencyKey) {
+ 
+         if (idempotencyKey == null || idempotencyKey.isBlank()
+-                || idempotencyKey.length() > 250) {
++                || idempotencyKey.length() > 200) {
+ 
+             throw new IllegalArgumentException(
+                     "Idempotency-Key must contain 1 to 200 characters");
+         }
+ 
+```
+
+CONFIDENCE: 99

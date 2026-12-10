@@ -1,0 +1,16 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java b/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
+--- a/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
++++ b/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
+@@ -28,7 +28,7 @@ public class AvailabilitySlotService {
+     @Transactional
+     public SlotResponse createSlot(CreateSlotRequest request) {
+ 
+-        if (!request.getEndTime().isBefore(request.getStartTime())) {
++        if (request.getEndTime().isBefore(request.getStartTime())) {
+             throw new IllegalArgumentException(
+                     "End time must be after start time"
+             );
+```
+
+CONFIDENCE: 100

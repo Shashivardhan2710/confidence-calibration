@@ -1,0 +1,17 @@
+```diff
+diff --git a/src/main/java/com/resourcebooking/booking/dto/BookingResponse.java b/src/main/java/com/resourcebooking/booking/dto/BookingResponse.java
+--- a/src/main/java/com/resourcebooking/booking/dto/BookingResponse.java
++++ b/src/main/java/com/resourcebooking/booking/dto/BookingResponse.java
+@@ -20,8 +20,8 @@
+                 booking.getId(),
+                 booking.getBookingReference(),
+                 booking.getUserId(),
+-                booking.getQuantity().longValue(),
+-                booking.getSlotId().intValue(),
++                booking.getSlotId(),
++                booking.getQuantity(),
+                 booking.getStatus(),
+                 booking.getCreatedAt()
+         );
+CONFIDENCE: 100
+```

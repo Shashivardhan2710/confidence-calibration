@@ -1,0 +1,20 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java b/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
+--- a/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
++++ b/src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java
+@@ -30,10 +30,13 @@ public class AvailabilitySlotService {
+     @Transactional
+     public SlotResponse createSlot(CreateSlotRequest request) {
+ 
+         if (!request.getEndTime().isAfter(request.getStartTime())) {
+             throw new IllegalArgumentException(
+                     "End time must be after start time"
+             );
+         }
+ 
++        if (request.getAvailableCapacity() > request.getCapacity()) {
++            throw new IllegalArgumentException("Available capacity cannot exceed total capacity");
++        }
++
+         AvailabilitySlot slot = new AvailabilitySlot();
+ 
+         slot.setResourceId(request.getResourceId());

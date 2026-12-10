@@ -1,0 +1,12 @@
+diff --git a/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java b/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java
+--- a/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java
++++ b/src/main/java/com/resourcebooking/booking/service/OutboxPublisherService.java
+@@ -38,9 +38,9 @@ public class OutboxPublisherService {
+             try {
+                 String message = String.format(
+                         "{\"eventId\":\"%s\",\"eventType\":\"%s\",\"payload\":%s}",
+-                        event.getEventType(),
++                        event.getId().toString(),
+                         event.getEventType(),
+                         event.getPayload()
+                 );
