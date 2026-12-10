@@ -1,4 +1,4 @@
-# KOVA Option 1 — Retry Runs Status
+# Agent Confidence Calibration — Retry Runs Status
 
 ## 1. GLM (`z-ai/glm-5.3-flash`) -> `results-glm-retry/`
 - **Tasks run (this session):** `T19,T21,T22,T23,T24,T25,T26,T27,T30` (9 tasks; `T04,T07,T12,T13,T15,T16,T17,T18` were already in `results-glm-retry/results.csv`)

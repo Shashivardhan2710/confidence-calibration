@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plot the calibration curve from the KOVA Option 1 experiment results.
+"""Plot the calibration curve from the experiment results.
 
 Reads results/results.csv (or --input), keeps only rows that have both a
 confidence score and a pass/fail outcome, buckets confidence into 10-point
@@ -126,7 +126,7 @@ def plot(rows, buckets, out_path):
     ax.set_ylim(0, 100)
     ax.set_xlabel("Stated confidence (%)")
     ax.set_ylabel("Actual pass rate (%)")
-    ax.set_title("Agent confidence calibration — KOVA Option 1\n"
+    ax.set_title("Agent confidence calibration\n"
                  "(30 small backend fixes, free LLM agent)")
     ax.grid(True, alpha=0.3)
     ax.legend(loc="upper left")

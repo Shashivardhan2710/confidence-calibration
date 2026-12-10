@@ -10,8 +10,6 @@ I tested three free-tier models on the NVIDIA API across 30 Java/Spring Boot tas
 
 The twist isn't bad Java logic. Whenever a patch actually applied, tests passed 90.5%–100% of the time. Most failures happened before Maven ever ran — empty replies, missing diffs, broken patch headers — yet models still tagged those failed replies with 85–100 confidence.
 
-This is my submission for the KOVA AI Intern Selection Challenge, due 15 December 2026.
-
 ---
 
 ## Results
@@ -123,7 +121,7 @@ STATUS.md               Run log
 ## How to run it
 
 ```bash
-# From kova-option1, Windows PowerShell
+# From the repo root, Windows PowerShell
 $env:NVIDIA_API_KEY = "nvapi-..."
 
 python harness.py --model nvidia/nemotron-3-ultra-550b-a55b --tasks T01-T05 --repo C:\D_Drive\Projects\booking-system-review
@@ -132,7 +130,7 @@ python harness.py --model nvidia/nemotron-3-ultra-550b-a55b --tasks T01-T05 --re
 python harness.py --model minimaxai/minimax-m3.1-flash --tasks all --repo C:\D_Drive\Projects\booking-system-review --results-dir results-minimax
 ```
 
-- Model has no default — set it with `--model`, `KOVA_MODEL`, or `"model"` in `config.json`.
+- Model has no default — set it with `--model`, `CALIBRATION_MODEL`, or `"model"` in `config.json`.
 - API key comes from environment only. Never put it in `config.json` or paste it in chat.
 - NVIDIA pacing is ~1.65s between calls, for the 40/min limit.
 - Don't change `tasks.json`, `tests/`, or `seeds/`.
@@ -155,13 +153,11 @@ Pilot runs are not counted in the 30-task numbers.
 
 ---
 
-## Why this matters for KOVA
+## Why this matters
 
-These 30 tasks are Spring Boot bugs, not KOVA calls. What transfers is the calibration behaviour.
+An AI coding assistant that tells you it is 97% sure when it only succeeds 43%–63% of the time cannot be trusted to gate its own work. You cannot use its self-reported confidence as a safety or quality threshold.
 
-If an AI assistant tells your pipeline it is 97% sure when it only succeeds 43%–63% of the time, you can't use its confidence score as a safety threshold. In KOVA Assistant, where an agent triages a call and decides what to relay without exposing the vehicle owner's phone number, a 33-to-53-point overconfidence gap is a hallucination-bound problem with real consequences.
-
-External, deterministic checks — the voice-triage equivalent of my hidden tests and diff validator — have to sit outside the model, because the model's own confidence score doesn't separate clean outputs from broken ones.
+External, deterministic checks — like held-out tests and strict patch validators — have to sit outside the model, because the model's own confidence score doesn't separate clean outputs from broken ones.
 
 ---
 
@@ -173,9 +169,8 @@ External, deterministic checks — the voice-triage equivalent of my hidden test
 
 ---
 
-## Submission
+## Details
 
 - **Write-up:** `docs/writeup.pdf`
-- **Challenge:** KOVA AI Intern Selection Challenge, due 15 December 2026
 - **Author:** Joga Shashivardhan, B.Tech CSE, IIIT Vadodara
 - **Models:** `nvidia/nemotron-3-ultra-550b-a55b`, `z-ai/glm-5.3-flash`, `minimaxai/minimax-m3.1-flash` — via NVIDIA free API

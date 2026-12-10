@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate seed patches for the KOVA Option 1 calibration tasks.
+"""Generate seed patches for the calibration tasks.
 
 Each seed is a unified diff against the pristine HEAD of the booking-system
 repo (commit 49e7c26). Applying a seed to a fresh copy creates the BUGGED
@@ -19,7 +19,7 @@ from pathlib import Path
 
 REPO = Path("/home/hatch/workspace/booking-system-review")
 OUT = Path(__file__).resolve().parent.parent / "seeds"
-TMP = Path.home() / ".local" / "kova-seedgen"
+TMP = Path.home() / ".local" / "calibration-seedgen"
 
 BS = "src/main/java/com/resourcebooking/booking/service/BookingService.java"
 AS = "src/main/java/com/resourcebooking/booking/service/AvailabilitySlotService.java"

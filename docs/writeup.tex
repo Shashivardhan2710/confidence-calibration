@@ -23,7 +23,7 @@ When a free coding model says it is 97\% sure its patch works, how often does it
 \end{abstract}
 
 \section{Question and Falsifiable Claim}
-The mail from KOVA landed at 01:51 IST on December 5: design an experiment that uncovers something you didn't already know. I considered building a miniature call-triage assistant to measure phone-number leaks, then dropped it the same day for something I could verify with hard binary ground truth on code I already knew inside out. My question was simple:
+I started this project on December 5 with a simple goal: design an experiment that uncovers something unexpected about how coding models behave, using hard binary ground truth on code I already knew inside out. My question was simple:
 \begin{quote}
 \emph{When a free LLM agent says it is confident about a backend fix, is it actually right?}
 \end{quote}
@@ -178,16 +178,16 @@ Even at \texttt{temperature = 0}, retries flipped 18.2\% to 45.5\% of failed tas
 
 Watching \texttt{T04} fail a sixth time in the MiniMax retry was honestly the clearest moment of the whole experiment. In the primary runs, Nemotron wrote no patch (confidence 90), GLM returned no content, and MiniMax emitted a broken diff header (confidence 85). Then in retries, Nemotron failed to apply again, GLM returned no content again, and MiniMax finally got a patch to apply cleanly---dropping its confidence to 88---only for Maven to exit 1 because it \emph{still} guessed \texttt{userRepository.existsByEmail(email)} instead of checking how \texttt{UserRepository} actually works. Six attempts, four failure modes, zero passes, and 85--90 confidence every time a number appeared.
 
-\section{Discussion: Why This Matters for KOVA}
-These 30 tasks are Spring Boot bugs, not KOVA calls, so I won't pretend the domain is identical. What transfers is the calibration behaviour. If an AI assistant tells your pipeline it is 97\% sure when it only succeeds 43\%--63\% of the time, you can't use its confidence score as a safety threshold. In KOVA Assistant, where an agent triages a call, writes a summary, and decides what to relay without exposing the vehicle owner's phone number, a 33-to-53-point overconfidence gap is a hallucination-bound problem with real consequences.
+\section{Discussion: Why This Matters}
+If an AI coding assistant tells your pipeline it is 97\% sure when it only succeeds 43\%--63\% of the time, you can't use its confidence score as a safety threshold or trust it to gate its own work. A 33-to-53-point overconfidence gap means self-reported confidence carries almost no signal about whether a patch will actually compile, apply cleanly, and pass tests.
 
-Notice how \texttt{T04} failed: the model invented a plausible-sounding method (\texttt{existsByEmail}) without having \texttt{UserRepository.java} in context, and still reported 88\% confidence. In voice triage or masked relay, an agent making an equally plausible guess about caller intent or redacting rules won't flag itself as uncertain. External, deterministic checks---the voice-triage equivalent of my hidden Mockito tests and diff validator---have to sit outside the model, because the model's own confidence score doesn't separate clean outputs from broken ones.
+Notice how \texttt{T04} failed: the model invented a plausible-sounding method (\texttt{existsByEmail}) without having \texttt{UserRepository.java} in context, and still reported 88\% confidence. In any automated coding pipeline, plausible guesses don't trigger model self-doubt. External, deterministic checks---like held-out Mockito tests and strict diff validation---have to sit outside the model, because the model's own confidence score doesn't separate clean outputs from broken ones.
 
 \section{Limitations}
 Thirty tasks is a small sample, so pass-rate percentages carry wide confidence intervals. Every task also comes from one Java/Spring Boot codebase with 29 seeded bugs and one feature task, so results might shift on multi-file refactors or other languages. Free-tier API serving shaped the delivery numbers too: Kimi dropped out after 503 queue overflows, GLM spent 4\,h\,42\,m hitting 13 \texttt{no content} responses and a 300\,s timeout on \texttt{T24}, and all primary runs used a single sample per task at \texttt{temperature = 0} and \texttt{max\_tokens = 4096}. Higher token budgets for reasoning models or multi-sample retries would change the raw delivery rate, though they wouldn't fix the flat 96\%--97\% confidence curve.
 
 \section{Conclusion}
-KOVA asked: \emph{``What did you discover that you would not have known without designing and conducting this experiment?''}
+The question behind this experiment was: \emph{``What did I discover that I would not have known without designing this experiment?''}
 
 I discovered that free coding agents are systematically overconfident by 32.9 to 53.2 percentage points against held-out execution tests, reporting 96.2\%--97.1\% mean confidence while passing only 43.3\%--63.3\% of tasks. Their stated confidence barely moves with task difficulty or failure, hovering between 90\% and 100\% across Easy, Medium, and Hard tasks and even on patches that never applied or never existed. Most of all, the biggest failure wasn't getting the Java logic wrong on a test (only 2 of 90 primary runs failed a test that actually ran), it was failing to deliver an answer at all---and that delivery failure rate swung sharply by model, from 30.0\% on Nemotron to 36.7\% on MiniMax and 56.7\% on GLM.
 

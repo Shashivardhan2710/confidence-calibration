@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""KOVA Option 1 experiment runner: agent confidence calibration."""
+"""Agent confidence calibration experiment runner."""
 import argparse
 import json
 import time
@@ -92,7 +92,7 @@ def run_task(task, repo, workdir, results_dir, settings, dry_run, last_call_star
 
 
 def main():
-    """Run the KOVA calibration experiment CLI."""
+    """Run the calibration experiment CLI."""
     args = parse_args()
     all_tasks = load_tasks()
     if args.list_tasks:

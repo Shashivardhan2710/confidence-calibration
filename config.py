@@ -1,4 +1,4 @@
-"""Configuration loading, provider defaults, and task selection for KOVA."""
+"""Configuration loading, provider defaults, and task selection."""
 import json
 import os
 import re
@@ -26,7 +26,7 @@ PROVIDERS = {
         "rpm": 20,
         "extra_headers": {
             "HTTP-Referer": "https://github.com/Shashivardhan2710/Distributed_resource_booking_system",
-            "X-Title": "KOVA confidence calibration experiment",
+            "X-Title": "Agent confidence calibration experiment",
         },
         "note": "OpenRouter free tier; rate limits vary by model.",
     },
@@ -66,7 +66,7 @@ def load_config(path):
 def resolve_settings(args, config):
     """Resolve provider, model, base URL, API key, and pacing. Model has NO default."""
     provider = (args.provider or config.get("provider")
-                or os.environ.get("KOVA_PROVIDER") or "nvidia")
+                or os.environ.get("CALIBRATION_PROVIDER") or "nvidia")
     if provider not in PROVIDERS:
         sys.exit(f"Unknown provider {provider!r}. Choose from: "
                  + ", ".join(PROVIDERS))
@@ -74,11 +74,11 @@ def resolve_settings(args, config):
     pconf = (config.get("providers", {}) or {}).get(provider, {})
 
     model = (args.model or config.get("model")
-             or os.environ.get("KOVA_MODEL"))
+             or os.environ.get("CALIBRATION_MODEL"))
     if provider != "stub" and not model:
         sys.exit(
             "No model configured. The harness does not hardcode a model: "
-            "pass --model <model-id>, set KOVA_MODEL, or set \"model\" in "
+            "pass --model <model-id>, set CALIBRATION_MODEL, or set \"model\" in "
             "config.json. Use the exact model id your provider serves "
             "(for NVIDIA, the model you use in Hermes).")
     if provider == "stub" and not model:
