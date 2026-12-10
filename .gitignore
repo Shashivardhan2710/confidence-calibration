@@ -8,3 +8,5 @@ config.json
 docs/*.aux
 docs/*.log
 docs/*.out
+docs/writeup.tex
+
